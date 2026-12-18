@@ -1,0 +1,256 @@
+/* Hero: the full-screen intro with the name and tagline. */
+
+.hero {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  /* The title can be dragged past the edges; clip it there instead
+     of letting it stretch the page and add scrollbars. */
+  overflow: clip;
+  /* So the corner controls are placed relative to the hero. The
+     backdrop behind it lives in styles/backdrop.css. */
+  position: relative;
+}
+
+/* ---------- Title ---------- */
+
+.hero__title {
+  /* Glow levels, all derived from the text colour so they follow it
+     if the palette changes. Each is two shadows: a tight one that
+     makes the strokes glow, and a wide, soft haze. */
+  --glow-color: var(--color-text);
+  --glow-none:
+    0 0 0 rgb(from var(--glow-color) r g b / 0),
+    0 0 0 rgb(from var(--glow-color) r g b / 0);
+  --glow-soft:
+    0 0 0.02em rgb(from var(--glow-color) r g b / 0.6),
+    0 0 0.18em rgb(from var(--glow-color) r g b / 0.45);
+  --glow-bright:
+    0 0 0.04em rgb(from var(--glow-color) r g b / 0.8),
+    0 0 0.3em rgb(from var(--glow-color) r g b / 0.7);
+  --glow-flash:
+    0 0 0.06em rgb(from var(--glow-color) r g b / 0.9),
+    0 0 0.35em rgb(from var(--glow-color) r g b / 0.9);
+
+  font-family: var(--font-script);
+  font-size: clamp(2.5rem, 1.5rem + 5vw, 6rem);
+  font-weight: 600;
+  line-height: 1.1;
+
+  /* Big padding gives the glow room inside the mask; the negative
+     margin cancels it out so the layout doesn't move. */
+  padding: 0.5em;
+  margin: -0.5em;
+
+  /* Soft-edged mask, slid across by the write-in animation. */
+  mask-image: linear-gradient(to right, black 40%, transparent 60%);
+  mask-size: 250% 100%;
+
+  text-shadow: var(--glow-soft);
+  animation:
+    hero-write-in 1s var(--ease-accelerate) both,
+    /* "backwards", not "both": once bloom ends it lets go of
+       text-shadow, so hover/drag can change the glow. It ends on
+       --glow-soft, the same as above, so nothing jumps. */
+    hero-bloom 0.8s ease-out 0.8s backwards;
+  /* Transitions reverse from wherever they are, so leaving mid-pop
+     eases back smoothly. */
+  transition:
+    scale 0.6s var(--ease-spring),
+    text-shadow 0.4s ease-out,
+    color 0.6s ease-out; /* theme changes */
+}
+
+/* Only on devices with a real hover (not touchscreens, where :hover
+   sticks after a tap). The shake itself is in features/hover-shake.js. */
+@media (hover: hover) {
+  .hero__title:hover {
+    scale: 1.04;
+    text-shadow: var(--glow-bright);
+  }
+}
+
+/* Only while held (class added by features/draggable.js). Letting go
+   starts the shrink straight away, so it deflates while flying home
+   instead of staying big until the spring has fully settled. */
+.hero__title.is-dragging {
+  scale: 1.1;
+  text-shadow: var(--glow-bright);
+}
+
+/* ---------- Subtitle ---------- */
+
+.hero__subtitle {
+  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  color: var(--color-text-muted);
+  /* The title's padded, masked box overlaps this; keep it on top. */
+  position: relative;
+  /* Starts just before the bloom peaks, so they land as one beat.
+     "backwards", not "both": once it ends it lets go of opacity and
+     filter, so the dimming below can change them. It ends on normal
+     values, so nothing jumps. */
+  animation: rise-in 0.6s var(--ease-out) 0.9s backwards;
+  transition:
+    opacity 0.35s ease-out,
+    filter 0.35s ease-out,
+    color 0.6s ease-out; /* theme changes */
+}
+
+/* While the title is held, step back so it's the clear focus.
+   :has() lets the hero react to its own child's state, so the
+   draggable feature doesn't need to know the subtitle exists.
+   Fades back in as soon as the title is let go. */
+.hero:has(.is-dragging) .hero__subtitle {
+  opacity: 0.25;
+  filter: blur(2px);
+}
+
+/* Dimmed one by one, not on .hero__controls: opacity on a parent stops
+   backdrop-filter in its children from seeing the page behind, so the
+   glass would lose its blur while faded. */
+.hero:has(.is-dragging) :is(.hero__control, .next-section) {
+  opacity: 0.25;
+}
+
+/* The next-section arrow (styles/next-section.css) arrives last, after
+   the corner buttons. */
+.hero .next-section {
+  animation: rise-in 0.6s var(--ease-out) 1.6s backwards;
+}
+
+/* ---------- Controls (shuffle + theme toggle) ---------- */
+
+/* The row of buttons in the bottom-left corner. Absolutely positioned,
+   so it doesn't take part in the grid layout. */
+.hero__controls {
+  position: absolute;
+  /* max(): stays clear of the rounded corners / home bar on phones. */
+  left: max(1.5rem, env(safe-area-inset-left));
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* One rounded-square button. Its look comes from the shared `glass`
+   class (styles/glass.css); this only sizes it and adds interaction. */
+.hero__control {
+  display: grid;
+  place-items: center;
+  /* 48px: a comfortable size to tap with a finger. */
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  /* Apple-style "squircle-ish" corners: about a quarter of the size. */
+  border-radius: 0.875rem;
+
+  color: var(--color-text);
+  cursor: pointer;
+
+  /* Arrives after the title and subtitle. */
+  animation: rise-in 0.6s var(--ease-out) 1.4s backwards;
+  transition:
+    opacity 0.35s ease-out,
+    scale 0.4s var(--ease-spring),
+    color 0.6s ease-out; /* theme changes */
+}
+
+/* The second button arrives a beat after the first. */
+.hero__control + .hero__control {
+  animation-delay: 1.5s;
+}
+
+.hero__control svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+@media (hover: hover) {
+  .hero__control:hover {
+    scale: 1.05;
+  }
+}
+
+/* Like Apple's glass controls: pressing makes it swell slightly (with
+   the springy curve) and light up (glass.css brightens the glow). */
+.hero__control:active {
+  scale: 1.1;
+}
+
+/* A clear ring for keyboard users only (not on mouse clicks). */
+.hero__control:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* Busy (e.g. while a new backdrop loads and sweeps in). */
+.hero__control[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+/* Shuffle: the arrows turn on hover. */
+.hero__shuffle svg {
+  transition: rotate 0.5s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .hero__shuffle:hover svg {
+    rotate: 180deg;
+  }
+}
+
+/* Theme toggle: the sun and moon sit in the same grid cell, and the
+   one for the current theme is shown. The other spins away and shrinks
+   out, so switching looks like one icon turning into the other. */
+.hero__theme-toggle svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.3s ease-out,
+    rotate 0.5s var(--ease-out),
+    scale 0.5s var(--ease-out);
+}
+
+:root:not([data-theme="light"]) .hero__theme-toggle .icon-sun,
+:root[data-theme="light"] .hero__theme-toggle .icon-moon {
+  opacity: 0;
+  rotate: -90deg;
+  scale: 0.5;
+}
+
+/* ---------- Keyframes ---------- */
+
+/* Prefixed with "hero-": keyframe names are global across all CSS. */
+
+@keyframes hero-write-in {
+  from { mask-position: 100% 0; }
+  to   { mask-position: 0 0; }
+}
+
+/* Glow flares and the title swells as the writing finishes. */
+@keyframes hero-bloom {
+  0% {
+    transform: scale(1);
+    text-shadow: var(--glow-none);
+  }
+  25% {
+    transform: scale(1.04);
+    text-shadow: var(--glow-flash);
+  }
+  100% {
+    transform: scale(1);
+    text-shadow: var(--glow-soft);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__title,
+  .hero__subtitle,
+  .hero__control,
+  .hero .next-section {
+    animation: none;
+  }
+}

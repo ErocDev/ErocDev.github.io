@@ -1,0 +1,822 @@
+/* Projects: the section under the sea. It has no background of its own:
+   the water behind it is the ocean canvas (styles/backdrop.css), whose
+   surface follows this section's top edge. */
+
+.projects {
+  /* Light text in both themes: it sits on deep water either way. */
+  color: var(--color-text);
+  /* Room to sink before the first content: the surface passes, the
+     light rays and bubbles take over, then the projects appear. */
+  --sink: 45svh;
+  padding: var(--sink) 1.5rem 30svh;
+  /* Where a link to this section (the about section's next-section
+     arrow) stops: not at the surface, but past the sinking room, just
+     above the title. Negative, to move the stopping point down. (Not a
+     link to the title itself: its rise-in effect draws it lower than
+     it really is until it's in place, and the browser would scroll to
+     where it's drawn, overshooting.) */
+  scroll-margin-top: calc(1.5rem - var(--sink));
+  /* The project cards and panel get knocked off the sides of the screen
+     (features/shove.js). Cut them off there, rather than letting them
+     make the page scroll sideways. clip, not hidden: hidden would make
+     this section a scroll box. */
+  overflow-x: clip;
+}
+
+.projects__title {
+  /* Watches its own position, so it can start as soon as it's on screen. */
+  --reveal-from: 0.05;
+  --reveal-distance: 6rem;
+  --reveal-blur: 16px;
+  --reveal-scale: 0.7;
+
+  max-width: 64rem;
+  margin: 0 auto 2.5rem;
+  font-family: var(--font-script);
+  font-size: clamp(2rem, 1.4rem + 3vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* A lighter glass blur than the default (styles/glass.css). The water
+   behind changes every frame, so the browser redoes this blur every
+   frame. A smaller blur is less work, and saturate() is dropped (it's a
+   whole extra pass): the water is vivid already.
+   `.projects .glass` rather than a component class: more specific than
+   the `.glass` rule, so it wins whichever file loads first. */
+.projects .glass {
+  backdrop-filter: blur(3px);
+}
+
+/* ---------- Showcase: project picker + main panel ---------- */
+
+/* The picker and the panel are separate glass pieces, each with its own
+   .reveal. The reveal can't go on .showcase itself: it sets `filter`,
+   and an element with a filter cuts off what glass inside it can see,
+   so the blur behind the panel would vanish.
+   The --reveal-* values here are inherited by both pieces. */
+.showcase {
+  --reveal-from: 0.05; /* watches its own position, so it can start early */
+  --reveal-step: 0.1;
+  --reveal-distance: 5rem;
+
+  display: grid;
+  gap: 1.5rem;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+/* Until the script has set things up (.is-ready), or without JavaScript
+   at all, the toggle and cards would do nothing: hide them, and the
+   panels simply stack. */
+.showcase:not(.is-ready) :is(.showcase__toggle, .showcase__drawer) {
+  display: none;
+}
+
+/* Wide screens, two columns: the toggle, and the stage (the drawer and
+   the panel) taking the rest.
+   The whole thing is one screen tall, less room for the "projects"
+   title above it (about 9rem with its margins), so title and showcase
+   are in view together; capped at 44rem on very tall screens, where a
+   full-height panel would be mostly image. The one row is
+   minmax(0, 1fr) rather than auto, so it stays that height instead of
+   growing with the panel's content: the image shrinks to fit instead.
+   align-items: center lines the toggle up with the middle. */
+@media (width >= 48rem) {
+  .showcase.is-ready {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    gap: 0;
+    height: min(44rem, 100svh - 9rem);
+  }
+}
+
+/* ---------- Toggle ("All projects") ---------- */
+
+.showcase__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start; /* phones: just its own width, not the row's */
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  /* In front of the cards, which slide in and out from behind it. */
+  position: relative;
+  z-index: 1;
+}
+
+.showcase__toggle:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* The chevron points where the drawer will go: down to open it below
+   (phones), up to close it. It's drawn pointing left; rotated from there. */
+.showcase__toggle-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  rotate: -90deg;
+  transition: rotate 0.35s var(--ease-out);
+}
+
+.showcase__toggle[aria-expanded="true"] .showcase__toggle-icon {
+  rotate: 90deg;
+}
+
+/* Wide screens: a tall, narrow tab down the left, with the label
+   written vertically, reading upwards (vertical-rl reads downwards, so
+   it's turned round). The chevron points right to open, left to close. */
+@media (width >= 48rem) {
+  .showcase__toggle {
+    flex-direction: column;
+    margin-right: 1rem;
+    padding: 1rem 0.625rem;
+  }
+
+  .showcase__toggle-label {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  .showcase__toggle-icon {
+    rotate: 180deg;
+  }
+
+  .showcase__toggle[aria-expanded="true"] .showcase__toggle-icon {
+    rotate: 0deg;
+  }
+}
+
+/* The knock: the panel flying back in bumps the toggle, which rocks
+   back and settles. main.js adds .is-knocked as the panel lands, and
+   takes it off when this has played. */
+/* One keyframe, the furthest the hit pushes it. The whole wobble is in
+   the easing: a struck spring, worked out in JavaScript and written
+   down as points for linear(). It starts at full speed (the hit),
+   swings out to 1 (the keyframe), back past where it started (negative
+   values: the other way, and stretched instead of squashed), and dies
+   away to 0, where it started.
+   Why not several keyframes: the easing applies to each gap between
+   keyframes separately, so the button would slow to a stop at every
+   one, a stop-start judder instead of one smooth swing. */
+.showcase__toggle.is-knocked {
+  animation: showcase-knock 0.8s
+    linear(0, 0.559 3.13%, 0.889 6.25%, 1 9.38%, 0.931 12.5%, 0.74 15.63%, 0.488 18.75%, 0.227 21.88%, 0 25%, -0.168 28.13%, -0.268 31.25%, -0.301 34.38%, -0.28 37.5%, -0.223 40.63%, -0.147 43.75%, -0.068 46.88%, 0 50%, 0.051 53.13%, 0.081 56.25%, 0.091 59.38%, 0.084 62.5%, 0.067 65.63%, 0.044 68.75%, 0.021 71.88%, 0 75%, -0.015 78.13%, -0.024 81.25%, -0.027 84.38%, -0.025 87.5%, -0.02 90.63%, -0.013 93.75%, -0.006 96.88%, 0 100%);
+}
+
+/* Only translate (and a squash), no rotate: a rotation turns the button
+   round its middle, so on a tall button the top swings one way and the
+   bottom the other. Moving it sideways shoves all of it at once, like
+   the flat edge of the panel would. */
+@keyframes showcase-knock {
+  to {
+    translate: -1.125rem 0;
+    scale: 0.95 1.01; /* squashed a touch by the hit */
+  }
+}
+
+/* ---------- Stage and drawer ---------- */
+
+/* Closed: visibility: hidden takes the drawer out of sight, out of the
+   Tab order and away from screen readers, all at once. Open or closed
+   comes from the toggle's aria-expanded, through :has(), so the look
+   always matches what screen readers are told. */
+.showcase__drawer {
+  visibility: hidden;
+  /* The search above the cards. (Phones hide the whole drawer with
+     display: none while it's closed: that rule is more specific, so it
+     still wins over this flex.) */
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.showcase:has(> .showcase__toggle[aria-expanded="true"]) .showcase__drawer {
+  visibility: visible;
+}
+
+/* Phones: the cards simply take the panel's place while open. */
+@media (width < 48rem) {
+  .showcase:has(> .showcase__toggle[aria-expanded="false"]) .showcase__drawer,
+  .showcase:has(> .showcase__toggle[aria-expanded="true"]) .showcase__panel {
+    display: none;
+  }
+}
+
+/* Wide screens: the drawer and the panel stacked in the same grid cell,
+   both the stage's full size: two solid boxes in one spot. They never
+   overlap on screen, because features/shove.js moves them (translate)
+   so that one has always knocked the other out of the way: the cards
+   off the left of the screen while closed, the panel off the right
+   while open.
+   While they're moving (.is-shoving), both stay visible. Once the
+   cards are open and still, the panel is off screen, and is also hidden
+   so Tab can't reach it there. */
+@media (width >= 48rem) {
+  .showcase__stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    align-self: stretch;
+  }
+
+  .showcase__stage > * {
+    grid-area: 1 / 1;
+  }
+
+  /* Like the panel (see "Panel" below): only as tall as its search and
+     cards, centred, and never taller than the stage.
+     100cqh, the stage's height (it's a size container: see "Panel"
+     below), not 100%: a percentage max-height means nothing inside a
+     parent whose own height comes from its content, like the drawer's. */
+  .showcase__drawer {
+    align-self: center;
+    max-height: 100cqh;
+  }
+
+  /* If a very short screen can't fit them all, the cards scroll inside
+     while the search stays put above them. min-height: 0 lets the cards
+     shrink below their content's height (a flex item won't otherwise). */
+  .showcase__picker {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .showcase__stage.is-shoving .showcase__drawer {
+    visibility: visible;
+  }
+
+  /* will-change: tells the browser these are about to move, so it
+     paints each one once as its own layer and then just slides that
+     layer, instead of redrawing all the text every frame. Only while
+     moving: each layer costs memory, so it isn't left on. */
+  .showcase__stage.is-shoving > * {
+    will-change: translate;
+  }
+
+  .showcase:has(> .showcase__toggle[aria-expanded="true"])
+    .showcase__stage:not(.is-shoving)
+    .showcase__panel {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Search (above the cards) ---------- */
+
+/* The pill: glass (styles/glass.css), like the toggle. The input inside
+   has no look of its own, so the pill is the field.
+   No padding on the pill itself: the icon (a label) and the input carry
+   it, so every bit of the pill but the clear button is one of those two,
+   and clicking it puts the cursor in the field. */
+.showcase__search-field {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+}
+
+.showcase__search-icon {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  padding: 0 0.625rem 0 1.125rem;
+  cursor: text;
+}
+
+/* The focus ring goes on the pill, not the input, so it follows the
+   pill's round shape. :focus-within: the pill itself never has focus,
+   the input inside it does. */
+.showcase__search-field:focus-within {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.showcase__search-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  opacity: 0.8;
+}
+
+.showcase__search-input {
+  flex: 1;
+  min-width: 0; /* may shrink below its default width on narrow screens */
+  /* Right padding: room at the end of the pill, whether or not the
+     clear button is there. */
+  padding: 0.75rem 1.125rem 0.75rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  /* The pill shows focus instead (above). */
+  outline: none;
+}
+
+/* The browser's own clear (×) for search fields: hidden, as it can't be
+   styled to match. The round button below replaces it. (Only Chrome and
+   Safari draw one; Firefox doesn't.) */
+.showcase__search-input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+
+/* The clear button: a small round glass chip at the end of the pill,
+   the same glass as the skill tags (no blur of its own: it sits on the
+   pill's glass already). While hidden, the [hidden] rule in base.css
+   (display: none !important) beats the display: grid here. */
+.showcase__search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  /* Sits in the input's right padding instead of adding its own. */
+  margin: 0 0.5rem 0 -0.75rem;
+  padding: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  transition: scale 0.4s var(--ease-spring);
+  /* Pops in when it appears (display none → shown restarts it). */
+  animation: search-clear-in 0.35s var(--ease-spring);
+}
+
+.showcase__search-clear svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* The same press feel as the other round buttons (next-section arrows,
+   nav). */
+@media (hover: hover) {
+  .showcase__search-clear:hover {
+    scale: 1.08;
+  }
+}
+
+.showcase__search-clear:active {
+  scale: 0.92;
+}
+
+.showcase__search-clear:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@keyframes search-clear-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase__search-clear {
+    animation: none;
+    transition: none;
+  }
+}
+
+.showcase__search-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1; /* Firefox dims placeholders on its own; this is dim enough */
+}
+
+/* How many match. Empty (and so no height) until something's typed.
+   It's never display: none: screen readers only read out changes to a
+   status they could already see, so it has to stay in the page. The
+   gap above it is a margin, only while there's text, so an empty status
+   takes no room. */
+.showcase__search-status {
+  padding-inline: 1.125rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.showcase__search-status:not(:empty) {
+  margin-top: 0.5rem;
+}
+
+/* Nothing matches: hide the cards' glass too, rather than leave an
+   empty box under the "no projects match" message. */
+.showcase__picker:not(:has(> [role="tab"]:not([hidden]))) {
+  display: none;
+}
+
+/* ---------- Cards (the picker) ---------- */
+
+/* As many columns of cards as fit at 15rem or more: three on a laptop,
+   one on a phone. Centred up and down when there's spare height. */
+.showcase__picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  align-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 1.5rem;
+}
+
+.showcase__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  height: 100%; /* cards in a row line up at the bottom */
+  padding: 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: rgb(from var(--color-text) r g b / 0.06);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease-out;
+}
+
+@media (hover: hover) {
+  .showcase__tab:hover {
+    background: rgb(from var(--color-text) r g b / 0.12);
+  }
+}
+
+/* Styled from aria-selected, the same attribute that tells screen
+   readers which project is chosen: the look and the meaning can't drift
+   apart. */
+.showcase__tab[aria-selected="true"] {
+  background: rgb(from var(--color-text) r g b / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(from var(--color-text) r g b / 0.45);
+}
+
+.showcase__tab:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.showcase__tab-title {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.showcase__tab-meta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase__tab-summary {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* margin-top: auto pushes the skills to the bottom of the card. */
+.showcase__tab-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding-top: 0.25rem;
+  font-size: 0.75rem;
+}
+
+/* Glass chips (styles/glass.css): only the size and shape here. */
+.showcase__tab-skills span {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+}
+
+/* ---------- Panel ---------- */
+
+.showcase__panel {
+  --reveal-index: 1; /* arrives just after the toggle */
+
+  /* A column: images, then text. Wide screens put them side by side
+     (below). */
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.5rem;
+}
+
+/* `hidden` normally means display: none, but that comes from the
+   browser's own stylesheet, and the display: flex above beats it. Say it
+   again here, or hidden panels would still show. */
+.showcase__panel[hidden] {
+  display: none;
+}
+
+.showcase__panel:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+/* Wide screens: the images on the left, the text in a column on the
+   right. The panel is a fixed height (one screen), so stacking the text
+   under a full-width image left too little height for it, and the
+   image got cropped. Side by side, the image can be its whole 16:9 self.
+
+   The image's size comes from the stage's (the space the panel may
+   fill), through container query units: container-type: size makes
+   the stage a box its contents can measure, where 1cqh is 1% of its
+   height and 1cqw 1% of its width. So the image is as big as fits at
+   16:9: no taller than the stage allows (less the panel's padding and
+   the dots row under the image), and no wider than leaves the text
+   column 16rem. aspect-ratio then gives it the matching height.
+   The panel is then only as tall as what's in it, centred in the
+   stage: on a tall screen, where the width is what limits the image,
+   there's no empty glass above and below it.
+   (Measuring the stage needs its size fixed from outside, not by its
+   contents: true here, as the showcase's grid sets both.)
+   :not([hidden]): without it, this display: grid would beat the
+   [hidden] rule above (it's more specific) and show every panel. */
+@media (width >= 48rem) {
+  .showcase__stage {
+    --panel-padding: 1rem;
+    --panel-gap: 1.5rem;
+    --text-width: 16rem;
+
+    container-type: size;
+  }
+
+  .showcase.is-ready .showcase__panel:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-self: center;
+    gap: var(--panel-gap);
+    padding: var(--panel-padding);
+  }
+
+  .showcase__carousel .carousel__track {
+    width: min(
+      (100cqh - 2 * var(--panel-padding) - var(--carousel-dots) - var(--carousel-gap)) * 16 / 9,
+      100cqw - 2 * var(--panel-padding) - var(--panel-gap) - var(--text-width)
+    );
+  }
+
+  /* On a very short screen the text may not fit its column: it scrolls
+     there, rather than spilling out of the panel. */
+  .showcase__body {
+    max-height: calc(100cqh - 2 * var(--panel-padding));
+    overflow-y: auto;
+  }
+}
+
+/* ---------- Carousel (features/carousel.js) ---------- */
+
+.carousel {
+  --carousel-dots: 1.5rem; /* height of the dots row */
+  --carousel-gap: 0.5rem;
+
+  /* Positioned, for the arrows. The image row takes the height left over
+     after the dots (minmax(0, 1fr): it may shrink below the image's own
+     size). */
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--carousel-gap);
+}
+
+/* The slides in a row, in a box that scrolls sideways and always settles
+   on a whole slide (scroll snapping). Swiping works on touch screens
+   with no extra code. */
+.carousel__track {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  aspect-ratio: 16 / 9;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  /* Reaching the end doesn't pass the swipe on to the page (on some
+     phones that would trigger "back"). */
+  overscroll-behavior-x: contain;
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.2); /* behind images while they load */
+}
+
+/* With the arrows and dots there, the scrollbar is only clutter. Kept
+   without JavaScript, where it's the only sign there's more. */
+.carousel.is-ready .carousel__track {
+  scrollbar-width: none;
+}
+
+.carousel__slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  /* A fast swipe stops at the next image instead of flying past it. */
+  scroll-snap-stop: always;
+}
+
+/* Fills the whole space, with no empty bars: cover scales the image up
+   until it covers the box, and crops whatever sticks out. Kept to the
+   top rather than the middle, since the top of a screenshot (the page's
+   header) is usually the most recognisable part. Click it to see the
+   whole image (the lightbox, features/lightbox.js). */
+.carousel__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* A video slide: fills the slide too, but whole (contain), not cropped:
+   unlike an image, it has no lightbox to show the rest, and its own
+   controls sit along its bottom edge, which cover would cut off. Any
+   bars at the sides take the slide's dark background. */
+.carousel__video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgb(0 0 0 / 0.35);
+}
+
+/* Arrows: over the image, either side, centred on it (not on the whole
+   carousel, which includes the dots row). */
+.carousel__arrow {
+  position: absolute;
+  top: calc((100% - var(--carousel-dots) - var(--carousel-gap)) / 2);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(from var(--color-shade) r g b / 0.55);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 0.2s ease-out;
+}
+
+.carousel__arrow svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.carousel__arrow--previous {
+  left: 0.5rem;
+}
+
+.carousel__arrow--next {
+  right: 0.5rem;
+}
+
+/* The script gives both arrows the same left-pointing chevron. */
+.carousel__arrow--next svg {
+  rotate: 180deg;
+}
+
+@media (hover: hover) {
+  .carousel__arrow:hover {
+    background: rgb(from var(--color-shade) r g b / 0.8);
+  }
+}
+
+.carousel__dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  height: var(--carousel-dots);
+}
+
+/* The button is 24px square, the smallest comfortable target to tap
+   (WCAG's minimum); the visible dot inside it is much smaller. */
+.carousel__dot {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.carousel__dot::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgb(from var(--color-text) r g b / 0.35);
+  transition:
+    background-color 0.2s ease-out,
+    scale 0.2s ease-out;
+}
+
+/* The image on show: aria-current, set by the script, as with the tabs. */
+.carousel__dot[aria-current="true"]::before {
+  background: var(--color-text);
+  scale: 1.3;
+}
+
+.carousel__arrow:focus-visible,
+.carousel__dot:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.showcase__body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 0.5rem 0.5rem;
+}
+
+/* The main text colour throughout, not the muted one: the muted pink is
+   too faint on the lighter daytime water (under 3:1 contrast; 4.5:1 is
+   the minimum for body text). Hierarchy comes from size and weight. */
+.showcase__meta {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase__title {
+  font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.showcase__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+/* Glass chips (styles/glass.css): only the size and shape here. */
+.showcase__tags li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px; /* fully round ends, whatever the height */
+}
+
+.showcase__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+/* A glass chip (styles/glass.css), a little bigger than the tags since
+   it's the one you can press. */
+.showcase__link {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* An arrow to say it leaves the page. The text after the slash is what
+   screen readers announce instead: nothing, as the link text says it. */
+.showcase__link::after {
+  content: " ↗" / "";
+}
+
+@media (hover: hover) {
+  /* Hover: the same sheen, brighter, as if it caught more light.
+     (A gradient can't be transitioned, so this one simply switches.) */
+  .showcase__link:hover {
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
+  }
+}
+
+.showcase__link:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* ---------- Phones: fitting one screen ---------- */
+
+/* Tighter spacing all through the section, so the title, project list
+   and panel fit on one screen together. Last in the file on purpose:
+   these rules have the same specificity as the ones they change, so
+   they only win by coming later. */
+@media (width < 48rem) {
+  .projects__title {
+    margin-bottom: 1.25rem;
+  }
+
+  .showcase {
+    gap: 0.75rem;
+  }
+
+  .showcase__panel {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+}

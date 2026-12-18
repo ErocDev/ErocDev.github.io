@@ -1,0 +1,22 @@
+/* Styles the draggable behaviour needs, whatever element it's on.
+   The classes are added by draggable.js. How a lifted element *looks*
+   (size, glow) is up to that element's own component CSS. */
+
+.draggable {
+  cursor: grab;
+  touch-action: none; /* stop finger drags from scrolling the page */
+  -webkit-user-select: none; /* Safari still needs the prefix */
+  user-select: none; /* stop drags from highlighting text */
+  -webkit-touch-callout: none; /* no "Copy / Look Up" menu on iOS long press */
+  -webkit-tap-highlight-color: transparent; /* no blue flash on Android tap */
+}
+
+.draggable.is-dragging {
+  cursor: grabbing;
+}
+
+/* Above its neighbours while held or flying home. */
+.draggable.is-lifted {
+  position: relative;
+  z-index: 1;
+}

@@ -1,0 +1,78 @@
+/* Next-section arrow: a bare chevron at the bottom centre of a section,
+   linking to the next one. It's an ordinary link to an id
+   (href="#info"), so the browser does the scrolling; base.css makes
+   that scroll smooth. */
+
+.next-section {
+  /* Out of the layout, pinned to the bottom of its section (which must
+     be position: relative). left 50% puts its left edge at the middle;
+     translate pulls it back by half its own width, so it's centred. */
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  /* Level with the hero's corner buttons; max() keeps it clear of the
+     home bar on phones. */
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+
+  display: grid;
+  place-items: center;
+  width: 3rem; /* 48px: easy to tap */
+  height: 3rem;
+  border-radius: 50%; /* the shape of the focus ring */
+  /* Its section's text colour: the hero's and the about section's
+     differ (the light theme's about section is on a pale page). */
+  color: inherit;
+  transition:
+    opacity 0.35s ease-out,
+    scale 0.4s var(--ease-spring),
+    color 0.6s ease-out; /* theme changes */
+}
+
+/* The chevron fills most of the link. The link stays 3rem square even
+   with nothing drawn around the arrow, so there's still a comfortable
+   area to tap, bigger than the thin lines of the arrow itself.
+   It bobs gently downward, hinting "this way". */
+.next-section svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  animation: next-section-bob 2s ease-in-out infinite;
+}
+
+/* In the hero, a soft dark shadow keeps it readable over the busy
+   backdrop images. (Not on the plain page below, where in the light
+   theme a dark shadow round a dark arrow would just look smudged.) */
+.hero .next-section svg {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.45));
+}
+
+@media (hover: hover) {
+  .next-section:hover {
+    scale: 1.08;
+  }
+}
+
+.next-section:active {
+  scale: 1.12;
+}
+
+/* A clear ring for keyboard users only (not on mouse clicks). */
+.next-section:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@keyframes next-section-bob {
+  0%,
+  100% {
+    translate: 0 -0.125rem;
+  }
+  50% {
+    translate: 0 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-section svg {
+    animation: none;
+  }
+}

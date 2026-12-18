@@ -1,0 +1,161 @@
+/* Section nav: a tall glass pill fixed to the left edge, with an icon
+   link per section. Its glass comes from the shared `glass` class
+   (styles/glass.css); the highlight behind the current link is a
+   `glass-chip`, slid to the link features/section-nav.js marks.
+
+   Only on wide screens (78rem, about 1250px, and up). Below that the
+   page's content comes within a few pixels of the left edge, so a
+   fixed bar there would sit on top of the text. */
+
+.section-nav {
+  /* One link's size and the space between links: the highlight's
+     position is worked out from these. */
+  --item: 2.75rem; /* 44px: easy to click and tap */
+  --gap: 0.25rem;
+  --pad: 0.375rem;
+
+  display: none;
+  position: fixed;
+  /* Vertically centred on the screen. */
+  top: 50%;
+  translate: 0 -50%;
+  /* max(): stays clear of a notch in landscape on phones. */
+  left: max(1.5rem, env(safe-area-inset-left));
+  /* Above the page's content, which scrolls underneath it. */
+  z-index: 10;
+
+  padding: var(--pad);
+  /* A radius bigger than half its width always gives fully round ends:
+     a pill, whatever its height. */
+  border-radius: 999px;
+  color: var(--color-text);
+  transition: color 0.6s ease-out;
+}
+
+@media (width >= 78rem) {
+  .section-nav {
+    display: block;
+  }
+}
+
+/* Over the about section in the light theme, the page behind is pale,
+   so the icons switch to the dark page-text colour. (In the dark theme
+   that's the same pink, so nothing changes.) */
+.section-nav[data-current="info"] {
+  color: var(--color-page-text);
+}
+
+.section-nav__list {
+  display: grid;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-nav__link {
+  /* Positioned so it's drawn above the highlight (which is positioned
+     too, and earlier in the page), and so its label can sit beside it. */
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--item);
+  height: var(--item);
+  border-radius: 50%;
+  color: inherit;
+  /* The links you're not on step back a little. */
+  opacity: 0.65;
+  transition:
+    opacity 0.3s ease-out,
+    scale 0.4s var(--ease-spring);
+}
+
+.section-nav__link svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.section-nav__link[aria-current] {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .section-nav__link:hover {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+
+.section-nav__link:active {
+  scale: 1.12;
+}
+
+.section-nav__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* The highlight: a small piece of glass behind the current link, like
+   the lens behind the selected tab in Apple's glass tab bars. It glides
+   with the scroll: --position (from features/section-nav.js) is 0 on
+   the first link, 1 on the second, and in between while you scroll
+   from one section to the next. Link n's top is n × (size + gap) below
+   the first. --position never goes below 0 or past the last link, and
+   there's no transition (with a springy one it overshot, out past the
+   ends of the pill): the scroll is already smooth, so following it
+   exactly is the most fluid it can be.
+   `.section-nav .section-nav__indicator`, not just the class: glass-chip
+   sets position: relative, and this needs to win whichever file loads
+   last. */
+.section-nav .section-nav__indicator {
+  position: absolute;
+  top: var(--pad);
+  left: var(--pad);
+  width: var(--item);
+  height: var(--item);
+  border-radius: 50%;
+  translate: 0 calc(var(--position, 0) * (var(--item) + var(--gap)));
+  transition: opacity 0.3s ease-out;
+}
+
+/* Until JavaScript is running (and without it), there's no highlight
+   rather than one stuck on the first link. */
+.section-nav:not([data-current]) .section-nav__indicator {
+  opacity: 0;
+}
+
+/* The label: a small dark pill to the right of the icon, shown while
+   it's hovered or focused. It's real text inside the link, so it's
+   also what screen readers announce; it's only see-through otherwise,
+   never removed. Dark in both themes, like the hero's centre shade,
+   so the pink reads on it over any background. */
+.section-nav__label {
+  position: absolute;
+  top: 50%;
+  /* Clear of the pill's edge (its padding) plus a gap. */
+  left: calc(100% + var(--pad) + 0.625rem);
+  translate: -0.25rem -50%;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: rgb(from var(--color-shade) r g b / 0.85);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.2s ease-out;
+}
+
+.section-nav__link:hover .section-nav__label,
+.section-nav__link:focus-visible .section-nav__label {
+  opacity: 1;
+  translate: 0 -50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-nav__label {
+    transition: opacity 0.2s ease-out;
+  }
+}

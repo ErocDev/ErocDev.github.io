@@ -1,0 +1,64 @@
+/* Scroll reveal: elements with .reveal fade, rise, grow and sharpen
+   into place as their section scrolls into view.
+
+   JavaScript only supplies one number, --reveal-progress on the section
+   (0 → 1 as it scrolls in; see main.js). Everything else is worked out
+   here from that number, so it plays backwards when scrolling up.
+
+   Each element can set --reveal-index (0, 1, 2…) to arrive a little
+   after the one before. Without JavaScript --reveal-progress is never
+   set, so the fallback of 1 shows everything: nothing stays hidden.
+
+   How far each element travels can be tuned per element by setting
+   these (the defaults are the var() fallbacks below):
+     --reveal-distance  how far below its place it starts (4rem)
+     --reveal-blur      how blurred it starts (12px)
+     --reveal-scale     how small it starts, 1 = full size (0.9)
+     --reveal-tilt      how rotated it starts (0deg)
+     --reveal-from      the progress at which it starts appearing (0.38)
+     --reveal-step      how much later each --reveal-index starts (0.14)
+   The defaults are fallbacks rather than set on .reveal: a rule here
+   would tie with a component's own rule (same specificity), and
+   whichever file loads last would win. A fallback never competes. */
+
+.reveal {
+  /* When this element starts appearing, as a point in the section's
+     progress. By default 0.38: content in the middle of a full-screen
+     section only comes on screen around halfway. An element that
+     watches its own position (its own data-scroll-reveal) can start
+     much sooner with --reveal-from. */
+  --reveal-start: calc(var(--reveal-from, 0.38) + var(--reveal-index, 0) * var(--reveal-step, 0.14));
+
+  /* This element's own 0 → 1: how far through its reveal it is, over
+     0.4 of the section's progress. clamp() holds it at 0 before and 1
+     after. If start + 0.4 is over 1, the element is still arriving
+     when the section is in place. */
+  --reveal-linear: clamp(0, (var(--reveal-progress, 1) - var(--reveal-start)) / 0.4, 1);
+
+  /* Ease-out (cubic): fast at first, then a long, gentle settle into
+     place, which reads as weight. calc() can multiply unitless numbers,
+     so easing works in plain CSS. --reveal-left is what's still to go. */
+  --reveal-left: calc(1 - var(--reveal-linear));
+  --reveal: calc(1 - var(--reveal-left) * var(--reveal-left) * var(--reveal-left));
+
+  /* Opacity uses the plain linear value: with the ease-out it would be
+     nearly solid while still far away and blurry, which looks muddy. */
+  opacity: var(--reveal-linear);
+  translate: 0 calc((1 - var(--reveal)) * var(--reveal-distance, 4rem));
+  scale: calc(var(--reveal-scale, 0.9) + (1 - var(--reveal-scale, 0.9)) * var(--reveal));
+  rotate: calc((1 - var(--reveal)) * var(--reveal-tilt, 0deg));
+  filter: blur(calc((1 - var(--reveal)) * var(--reveal-blur, 12px)));
+  /* Grows from its left edge, where the text starts, rather than its
+     middle, so it feels anchored to the column. */
+  transform-origin: left center;
+}
+
+/* Reduced motion: a plain fade, without the movement, growth or blur. */
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    translate: none;
+    scale: none;
+    rotate: none;
+    filter: none;
+  }
+}

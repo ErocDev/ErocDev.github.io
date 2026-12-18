@@ -1,0 +1,137 @@
+/* Backdrop: the dot-matrix picture behind the whole page (drawn by
+   features/dot-matrix.js). Fixed in place, so the page scrolls over it;
+   as the info section scrolls in, a cover canvas over it turns the dots
+   into a plain colour (features/dot-cover.js). */
+
+.backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* lvh: the viewport's height with the phone's browser bars hidden.
+     Using that (not 100%) means it doesn't resize, and redraw every dot,
+     each time the address bar slides in or out while scrolling. */
+  height: 100lvh;
+  /* Behind all the page's content, but above the page background. */
+  z-index: -1;
+  /* What shows through the canvas's see-through middle: a dark shade in
+     both themes, so the hero text always has something dark behind it.
+     Doesn't change with the theme, so switching never flashes. */
+  background-color: var(--color-shade);
+}
+
+.backdrop__canvas {
+  /* Read by dot-matrix.js. */
+  --dot-matrix-start: #13213f; /* dark blue dots before the first sweep */
+  --dot-matrix-highlight: #ffffff; /* the white line that flips them */
+  --dot-matrix-underlay-brightness: 0.35; /* how bright the gaps are */
+
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Slightly darkened so the hero text stays easy to read. Fixed values,
+     not tied to scrolling: a filter or mask that changes every scroll
+     frame makes the browser redo it across the whole screen each frame.
+     The cover canvas (below) is what makes the colour even. */
+  filter: brightness(0.85);
+  /* Fades towards the centre, so the busy pattern stays out of the way
+     of the text where the eyes rest. Black = fully visible. */
+  mask-image: radial-gradient(
+    ellipse at center,
+    rgb(0 0 0 / 0.35) 0%,
+    rgb(0 0 0 / 0.35) 15%,
+    black 70%
+  );
+  opacity: 0;
+  transition:
+    /* Quick fade-in of the dark dots; the sweep is the real entrance. */
+    opacity 0.4s var(--ease-out),
+    filter 0.35s ease-out; /* dimming while dragging (below) */
+}
+
+/* Fades in once the first dots are drawn, instead of popping in. */
+.backdrop__canvas.is-ready {
+  opacity: 1;
+}
+
+/* Light theme: brighter gaps (dark gaps look muddy on a bright picture).
+   The starting dots stay dark navy, as in dark mode: the page opens
+   dark either way (the shade behind the canvas is dark too), and pale
+   dots there would flash bright for a moment before the picture. */
+:root[data-theme="light"] .backdrop__canvas {
+  --dot-matrix-underlay-brightness: 0.75;
+}
+
+/* The plain colour that covers the dots, dot by dot, as the info
+   section scrolls in (drawn by features/dot-cover.js with the shader in
+   src/shaders/dot-cover.frag). See-through until then. */
+.backdrop__cover {
+  --dot-cover-color: var(--color-bg); /* read by dot-cover.js */
+
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: filter 0.35s ease-out; /* dimming while dragging (below) */
+}
+
+/* No WebGL: dot-cover.js fades the whole canvas in (inline opacity). */
+.backdrop__cover.is-fallback {
+  background-color: var(--dot-cover-color);
+  opacity: 0;
+}
+
+/* The ocean, over the dots (drawn by features/ocean.js with the shader
+   in src/shaders/ocean.frag). Empty until the projects section's top
+   reaches the screen. */
+.backdrop__ocean {
+  /* Night sea: moonlit teal at the top, darkening to near-black. */
+  --ocean-surface: #1f6b80;
+  --ocean-deep: #0a2f47;
+  --ocean-abyss: #020810;
+  --ocean-light: #d2f6ff; /* light rays, caustics, bubbles, the surface's edge */
+
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Daytime sea: brighter turquoise at the top, still dark at depth, so
+   the light project text stays readable down there. */
+:root[data-theme="light"] .backdrop__ocean {
+  --ocean-surface: #2aa3b8;
+  --ocean-deep: #0d4a74;
+  --ocean-abyss: #031426;
+  --ocean-light: #f2fdff;
+}
+
+/* Cherry-blossom petals over the dots, still behind the page content.
+   Faded in by features/petals.js (inline opacity), starting hidden. */
+.backdrop__petals {
+  --petal-color: #ffc8dc; /* front of a petal */
+  --petal-back: #f29bbb; /* back, shown as it tumbles over */
+
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Light theme: deeper pinks, or pale petals vanish on the pale page. */
+:root[data-theme="light"] .backdrop__petals {
+  --petal-color: #f19bbb;
+  --petal-back: #d46f96;
+}
+
+/* While the hero title is held, the backdrop dims with the subtitle.
+   Brightness, not opacity, because opacity is used for the fade-in. No
+   blur: blurring a full-screen layer every frame is expensive. */
+:root:has(.hero__title.is-dragging) :is(.backdrop__canvas, .backdrop__cover) {
+  filter: brightness(0.4);
+}

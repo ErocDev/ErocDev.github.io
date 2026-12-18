@@ -1,0 +1,331 @@
+/* Info: the "about me" section below the hero. It has no background of
+   its own: by the time it's in place, the backdrop behind it has flipped
+   to the plain page colour (see styles/backdrop.css). */
+
+.info {
+  /* Four steps arrive here (title, two paragraphs, skills; the photos
+     come with the second paragraph). With the
+     default timing the last would start at 0.38 + 3 × 0.14 = 0.8 and
+     still be arriving when the section is in place (progress stops at
+     1). Starting a little sooner, with smaller steps, the last one
+     finishes at 0.3 + 3 × 0.08 + 0.4 = 0.94. These are inherited by the
+     .reveal children, which do the sums (styles/reveal.css). */
+  --reveal-from: 0.3;
+  --reveal-step: 0.08;
+
+  min-height: 100svh;
+  display: grid;
+  /* Content starts in the top part of the screen rather than its middle:
+     it reads as the start of a page, not a pop-up. */
+  align-content: start;
+  gap: 1rem;
+  /* A comfortable reading width, centred, with room at the sides. */
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 14svh 1.5rem 1.5rem;
+  color: var(--color-page-text);
+}
+
+/* The next-section arrow. In the hero it's pinned to the section's
+   bottom (styles/next-section.css), but this section is often taller
+   than the screen, which would leave it out of sight below. So here it
+   takes part in the layout as the last item, and is sticky: while this
+   section is on screen it stays at the bottom of the screen, and once
+   you reach the end it rests in its own place, under the skills.
+   (Sticky can't leave its section, so it scrolls away with it.) */
+.info > .next-section {
+  position: sticky;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: auto;
+  translate: none;
+  justify-self: center;
+  /* A little extra space above it when it's at rest. */
+  margin-top: 1rem;
+
+  /* But sticky shows it as soon as any of this section is on screen,
+     while the hero, with its own arrow, still fills most of it: two
+     arrows. So it waits until the section has nearly arrived, and pops
+     in over the last 15% of the scroll. --reveal-progress is this
+     section's 0 → 1 (styles/reveal.css; 1 = its top at the top of the
+     screen), and without JavaScript the fallback 1 just shows it.
+     Shrunk, not only faded: at size 0 it can't be clicked either, so
+     there's no invisible button sitting at the bottom of the hero.
+     transform, not scale: scale is the hover/press swell, and
+     transform is a separate property, so the two multiply instead of
+     one overriding the other. */
+  --arrow-in: clamp(0, (var(--reveal-progress, 1) - 0.85) / 0.15, 1);
+  opacity: var(--arrow-in);
+  transform: scale(var(--arrow-in));
+  /* Without the opacity transition from next-section.css: a value that
+     follows the scroll should follow it exactly, not trail behind. */
+  transition:
+    scale 0.4s var(--ease-spring),
+    color 0.6s ease-out;
+}
+
+/* Wide screens: the photos get a column of their own, beside everything
+   else. The text column keeps about the same reading width as before;
+   the section just gets wider to make room.
+   The photos span all four rows (1 / -1: from the first grid line to
+   the last). The last row is 1fr, so if the photos are taller than the
+   text, that row (the skills, held at its top) takes the extra, instead
+   of the browser spreading it out between the paragraphs. */
+@media (width >= 56rem) {
+  .info {
+    max-width: 66rem;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 4rem;
+  }
+
+  .info > * {
+    grid-column: 1;
+  }
+
+  /* Except the arrow: a row of its own across both columns, so it's
+     centred on the page rather than the text column. */
+  .info > .next-section {
+    grid-column: 1 / -1;
+  }
+
+  .info > .info__photos {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+
+  .info__skills {
+    align-self: start;
+  }
+}
+
+.info__title {
+  /* The showpiece: comes from further away, bigger blur, smaller, and
+     tilted, then swings up into place (see styles/reveal.css). */
+  --reveal-distance: 8rem;
+  --reveal-blur: 20px;
+  --reveal-scale: 0.6;
+  --reveal-tilt: -6deg;
+
+  font-family: var(--font-script);
+  font-size: clamp(2rem, 1.4rem + 3vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.info__text {
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  color: var(--color-page-text-muted);
+}
+
+/* ---------- Photos ---------- */
+
+/* Phones: a row of three. Wide screens: the first one big, the other
+   two side by side under it. */
+.info__photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-block: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Prints laid down by hand. Clean: the same glass and the same few
+   values throughout. Messy: no two frames alike (below), each tipped
+   its own way, at its own height, some taped down. Never overlapping:
+   each has room to itself.
+   Each photo sets its own --tilt, --frame (the border width) and
+   --radius; these rules turn them into the frame.
+   aspect-ratio gives the frame its shape whatever the photo's own; the
+   photo is cropped to fill it.
+   No `translate` here: draggable.js moves the photos with it, and a
+   transition on it would make them lag behind the pointer. */
+.info__photo {
+  --tilt: 0deg;
+  --frame: 0.375rem;
+  --radius: 1rem;
+
+  aspect-ratio: 4 / 5;
+  padding: var(--frame);
+  border-radius: var(--radius);
+  rotate: var(--tilt);
+  transition:
+    rotate 0.35s var(--ease-out),
+    scale 0.35s var(--ease-out),
+    filter 0.35s var(--ease-out);
+}
+
+.info__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The inner corner follows the outer one, less the frame, so the
+     frame is even all round the curve. */
+  border-radius: max(var(--radius) - var(--frame), 0.125rem);
+}
+
+/* 1: a print: a thicker frame with tighter corners. */
+.info__photo--1 {
+  --tilt: -2.5deg;
+  --frame: 0.5rem;
+  --radius: 0.625rem;
+}
+
+/* 2: a thin, very rounded frame, tipped the other way, held down by a
+   strip of tape. */
+.info__photo--2 {
+  --tilt: 3.5deg;
+  --frame: 0.25rem;
+  --radius: 1.25rem;
+
+  margin-top: 0.75rem;
+}
+
+/* 3: in between, nudged out of line (away from its neighbour, so they
+   don't touch), taped at a corner. (transform, not translate: that's
+   the dragging's.) */
+.info__photo--3 {
+  --tilt: -1.5deg;
+  --frame: 0.375rem;
+  --radius: 0.875rem;
+
+  margin-top: 0.375rem;
+  transform: translateX(0.25rem);
+}
+
+/* Tape: a strip of frosted film. ::after, as the glass chip's rim uses
+   ::before. Drawn after the photo, so it lies across it. */
+.info__photo--2::after,
+.info__photo--3::after {
+  content: "";
+  position: absolute;
+  width: 3.5rem;
+  height: 1.125rem;
+  border-radius: 0.125rem;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+}
+
+.info__photo--2::after {
+  top: -0.5rem;
+  left: 50%;
+  translate: -50% 0;
+  rotate: -6deg;
+}
+
+.info__photo--3::after {
+  top: -0.25rem;
+  right: -1rem;
+  rotate: 40deg;
+}
+
+/* Hovering one straightens it and lifts it a touch, as if about to be
+   picked up; picked up (dragging, or springing back home), it lifts
+   further and casts a deeper shadow. drop-shadow rather than
+   box-shadow, which already holds the glass's edges. */
+@media (hover: hover) {
+  .info__photo:hover {
+    rotate: 0deg;
+    scale: 1.02;
+  }
+}
+
+.info__photo.is-lifted {
+  rotate: 0deg;
+  scale: 1.05;
+  filter: drop-shadow(0 0.75rem 1.25rem rgb(0 0 0 / 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info__photo {
+    transition: none;
+  }
+}
+
+@media (width >= 56rem) {
+  /* The gaps are wider than they look like they need to be: a tilted
+     photo's corners stick out past its box, and the tape past its
+     frame, so they need room to stay clear of each other. */
+  .info__photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+    margin-block: 0;
+  }
+
+  .info__photo--1 {
+    grid-column: 1 / -1;
+    width: 92%;
+    justify-self: center;
+  }
+
+  .info__photo:not(.info__photo--1) {
+    aspect-ratio: 1;
+  }
+
+  /* Out of line, at different heights, but never touching. */
+  .info__photo--2 {
+    margin-top: 0.25rem;
+  }
+
+  .info__photo--3 {
+    margin-top: 1.25rem;
+    transform: translateX(0.25rem);
+  }
+}
+
+/* ---------- Skills ---------- */
+
+/* Groups side by side when there's room (two on a laptop, one on a
+   phone), with no media queries: as many 15rem-or-wider columns as fit. */
+.info__skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 1rem;
+}
+
+/* Small, spaced-out capitals: a label for the group, so it doesn't
+   compete with the "about me" title. */
+.info__skill-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-page-text-muted);
+}
+
+.info__skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+/* Glass chips (styles/glass.css), like the projects' tags: only the
+   size and shape here. */
+.info__skill-list li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+}
+
+/* The light theme's page is pale pink, where the chip's faint white
+   sheen and rim almost vanish. So: a stronger white sheen, over a light
+   tint of the text colour so the pill's (or frame's) shape still reads.
+   Background layers stack first-on-top, so the sheen is over the tint. */
+:root[data-theme="light"] :is(.info__skill-list li, .info__photo) {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.15)),
+    rgb(from var(--color-page-text) r g b / 0.08);
+}
+
+/* The photos' tape, likewise: more white to show on the pale page. */
+:root[data-theme="light"] .info__photo::after {
+  background: rgb(255 255 255 / 0.6);
+}

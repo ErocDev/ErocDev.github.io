@@ -1,0 +1,121 @@
+/* Base: reset, design tokens and page-wide defaults. Loaded first,
+   so every component file can rely on what's defined here. */
+
+/* ---------- Reset ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Components control spacing with gap/padding instead of relying on
+   the browser's default margins (which don't collapse in grid/flex). */
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* `hidden` should always hide. Without this, any rule that sets
+   `display` (like display: grid on a button) silently overrides it. */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Tokens ---------- */
+
+/* Colours are per theme (data-theme on <html>, see src/lib/theme.js).
+   Dark is the default, so the page still works if JavaScript is off.
+   Components only ever use these names, never raw colours, so each
+   theme is defined in this one place. */
+:root {
+  color-scheme: dark;
+
+  --color-bg: #070b14;
+  --color-text: #f6c6d8;
+  --color-text-muted: #b89aa8;
+  /* The dark shade in the middle of the backdrop, behind the text. The
+     same in both themes, so the pink text always has a dark backing. */
+  --color-shade: #070b14;
+  /* Text that sits on the plain page colour (sections below the hero). */
+  --color-page-text: var(--color-text);
+  --color-page-text-muted: var(--color-text-muted);
+  /* The scrollbar's handle: the page text colour, mostly see-through,
+     so it's there when you look for it but doesn't draw the eye. */
+  --color-scrollbar: rgb(from var(--color-page-text) r g b / 0.35);
+}
+
+:root[data-theme="light"] {
+  /* Makes the browser's own parts (scrollbars, form controls) light too. */
+  color-scheme: light;
+
+  /* A soft, dusty pink: light, but not glaring like near-white. */
+  --color-bg: #e6d3dc;
+  /* Hero text stays pink: it sits on the dark centre shade in both
+     themes. Text on the pale page needs to be dark instead. */
+  --color-page-text: #7a1c4a;
+  --color-page-text-muted: #55283f;
+  /* --color-scrollbar needn't be repeated: it's declared on this same
+     element (<html>), so its var() already picks up the rose above. */
+}
+
+/* The page's scrollbar: the browser's own (dragging, keyboard and
+   screen readers all keep working), just slimmer and in theme colours.
+   The track is see-through, so the page colour shows behind the handle.
+   Browsers without these properties (older Safari) show their default. */
+:root {
+  scrollbar-color: var(--color-scrollbar) transparent;
+  scrollbar-width: thin;
+}
+
+/* Links to a place on the page (like the next-section arrows) glide
+   there instead of jumping. Only for people who haven't asked for less
+   motion: for them the jump is the kinder default. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    scroll-behavior: smooth;
+  }
+}
+
+:root {
+  /* Fonts */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-script: "Dancing Script Variable", cursive;
+
+  /* Motion: shared curves so every section moves the same way. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* fast start, gentle settle */
+  --ease-accelerate: cubic-bezier(0.45, 0, 0.75, 1); /* speeds up into an impact */
+  --ease-spring: cubic-bezier(0.3, 2.4, 0.6, 1); /* overshoots, then settles */
+}
+
+/* ---------- Page ---------- */
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  /* No background transition on purpose: the dark theme's backdrop is
+     see-through in the middle, and a fade would show the old light
+     background through it for a moment (a white flash). The backdrop's
+     sweep is the theme transition instead. */
+}
+
+/* ---------- Shared keyframes ---------- */
+
+/* Fade up from slightly below while coming into focus. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}

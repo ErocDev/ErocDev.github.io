@@ -1,0 +1,36 @@
+/* Footer: copyright and credits, at the very bottom of the page. It sits
+   below the projects section, over the deepest part of the ocean, so the
+   text is light in both themes (like the projects text). */
+
+.site-footer {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  /* Safe-area: clear of a phone's home indicator. */
+  padding: 2rem 1.5rem max(2rem, env(safe-area-inset-bottom));
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.site-footer p {
+  /* Short lines are easier to read than one long one across the screen. */
+  max-width: 60ch;
+}
+
+/* Links stay underlined, so they don't rely on colour alone to show
+   they're links (the muted text and the link colour are close). */
+.site-footer a {
+  color: var(--color-text);
+  text-underline-offset: 0.2em;
+}
+
+.site-footer a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.site-footer a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
