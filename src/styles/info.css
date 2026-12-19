@@ -66,15 +66,15 @@
 /* Wide screens: the photos get a column of their own, beside everything
    else. The text column keeps about the same reading width as before;
    the section just gets wider to make room.
-   The photos span all four rows (1 / -1: from the first grid line to
+   The photos span all five rows (1 / -1: from the first grid line to
    the last). The last row is 1fr, so if the photos are taller than the
-   text, that row (the skills, held at its top) takes the extra, instead
-   of the browser spreading it out between the paragraphs. */
+   text, that row (the GitHub link, held at its top) takes the extra,
+   instead of the browser spreading it out between the paragraphs. */
 @media (width >= 56rem) {
   .info {
     max-width: 66rem;
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
     column-gap: 4rem;
   }
 
@@ -94,7 +94,8 @@
     align-self: start;
   }
 
-  .info__skills {
+  .info__skills,
+  .info__link {
     align-self: start;
   }
 }
@@ -315,14 +316,55 @@
   border-radius: 999px;
 }
 
+/* ---------- GitHub link ---------- */
+
+/* The same glass pill as the projects' "View on GitHub" links
+   (styles/projects.css), in this section's page colours. */
+.info__link {
+  justify-self: start;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  color: var(--color-page-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* An arrow to say it leaves the page. The text after the slash is what
+   screen readers announce instead: nothing, as the link text says it. */
+.info__link::after {
+  content: " ↗" / "";
+}
+
+@media (hover: hover) {
+  .info__link:hover {
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.08));
+  }
+}
+
+.info__link:focus-visible {
+  outline: 2px solid var(--color-page-text);
+  outline-offset: 3px;
+}
+
 /* The light theme's page is pale pink, where the chip's faint white
    sheen and rim almost vanish. So: a stronger white sheen, over a light
    tint of the text colour so the pill's (or frame's) shape still reads.
    Background layers stack first-on-top, so the sheen is over the tint. */
-:root[data-theme="light"] :is(.info__skill-list li, .info__photo) {
+:root[data-theme="light"] :is(.info__skill-list li, .info__photo, .info__link) {
   background:
     linear-gradient(to bottom, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.15)),
     rgb(from var(--color-page-text) r g b / 0.08);
+}
+
+/* The link's hover there: the rule above is more specific than
+   .info__link:hover, so the brighter sheen needs its own light version. */
+@media (hover: hover) {
+  :root[data-theme="light"] .info__link:hover {
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.35)),
+      rgb(from var(--color-page-text) r g b / 0.08);
+  }
 }
 
 /* The photos' tape, likewise: more white to show on the pale page. */
