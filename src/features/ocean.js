@@ -17,6 +17,7 @@
 //   --ocean-light. Call refreshColors() after they change.
 // - Reduced motion: still drawn and still follows scrolling, but time
 //   stands still, so nothing moves on its own.
+// - Touch screens get a lighter version: fewer pixels, fewer layers.
 // - Without WebGL (very rare) there's no ocean; the section's text
 //   still shows over the page background.
 // - Returns { setActive, refreshColors, destroy }.
@@ -27,11 +28,19 @@ import { WAVE_HEIGHT } from '../lib/waves.js'
 // `?raw` is a Vite feature: imports the file's text as a string.
 import fragmentSource from '../shaders/ocean.frag?raw'
 
+// Touch screens (phones, tablets) have much weaker graphics chips than
+// laptops, so there the water is drawn smaller and with fewer layers.
+const TOUCH_SCREEN = window.matchMedia('(pointer: coarse)').matches
+
 const DEFAULTS = {
   // Drawing-buffer pixels per CSS pixel. Below 1 means fewer pixels for
   // the shader to work out (much faster), and the browser smoothly
   // scales the result up. Water is soft, so it isn't noticeable.
-  renderScale: 0.75,
+  // 0.5 is about 2.25 times fewer pixels than 0.75.
+  renderScale: TOUCH_SCREEN ? 0.5 : 0.75,
+  // Compiles the shader with LOW_QUALITY defined, which leaves out its
+  // costliest layers (see src/shaders/ocean.frag).
+  lowQuality: TOUCH_SCREEN,
   // The most drawing-buffer pixels to use, however big the screen. The
   // shader's cost grows with the pixel count, so this keeps it about the
   // same on a 4K monitor as on a laptop (about 0.7 million: a 1280×800
@@ -97,7 +106,11 @@ export function addOcean(canvas, { getSurface, ...options }) {
   function setUp() {
     program = gl.createProgram()
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX_SOURCE))
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource))
+    // A #define at the very top switches the shader's #ifdef blocks.
+    // They're settled once, when it compiles, so the parts left out cost
+    // nothing per pixel (unlike an `if`, which every pixel would run).
+    const source = settings.lowQuality ? `#define LOW_QUALITY\n${fragmentSource}` : fragmentSource
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, source))
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       throw new Error(`ocean: shader didn't link:\n${gl.getProgramInfoLog(program)}`)

@@ -11,6 +11,17 @@
 // Layers, in order: water colour by depth → shimmer → god rays →
 // caustics → bright underside of the surface → drifting particles →
 // bubbles → darker edges at depth → the surface line itself.
+//
+// LOW_QUALITY (defined by features/ocean.js on touch screens): noise
+// with 3 layers instead of 4, one caustic web (broken up by noise)
+// instead of two, and no far layer of specks or bubbles. The look is
+// the same; the fine detail is less.
+
+#ifdef LOW_QUALITY
+#define FBM_LAYERS 3
+#else
+#define FBM_LAYERS 4
+#endif
 
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -57,11 +68,12 @@ float noise(vec2 p) {
 }
 
 // "Fractal" noise: several layers of noise, each finer and fainter, for
-// the cloudy, natural-looking detail of real light in water.
+// the cloudy, natural-looking detail of real light in water. The layer
+// count is a #define because WebGL 1 loops need a fixed length.
 float fbm(vec2 p) {
   float value = 0.0;
   float amount = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < FBM_LAYERS; i++) {
     value += amount * noise(p);
     p = p * 2.03 + vec2(1.7, 9.2);
     amount *= 0.5;
@@ -253,7 +265,14 @@ void main() {
   if (causticFade > 0.01) {
     float softness = 0.2 + d * 0.0008;
     vec2 cp = vec2(x, below) * 0.008 + warp * 3.0;
+#ifdef LOW_QUALITY
+    // One web, broken into patches by a single noise lookup (much
+    // cheaper than a second web): only some stretches of line light up.
+    float web = caustic(cp, t, softness) *
+      smoothstep(0.5, 0.85, noise(cp * 1.37 + vec2(3.1, 7.4) + t * 0.3));
+#else
     float web = caustic(cp, t, softness) * caustic(cp * 1.37 + vec2(3.1, 7.4), t * 1.25, softness);
+#endif
     // Some patches brighter than others, slowly changing.
     web *= 0.4 + 0.9 * fbm(vec2(x, below) * 0.003 + t * 0.05);
     color += uLightColor * web * causticFade * 0.35;
@@ -265,10 +284,13 @@ void main() {
   float glint = noise(vec2(x * 0.12 + t * 1.5, t * 0.9));
   color = mix(color, uLightColor, band * (0.2 + 0.3 * glint));
 
-  // 6. Marine snow in two layers. The far layer moves at 60% of the
-  //    scroll speed (parallax), which makes the water feel deep.
-  float specks = snow(vec2(x, below), t, 46.0) * 0.5 +
-    snow(vec2(x + 31.0, below * 0.6), t * 0.8, 30.0) * 0.3;
+  // 6. Marine snow in two layers (one with LOW_QUALITY). The far layer
+  //    moves at 60% of the scroll speed (parallax), which makes the
+  //    water feel deep.
+  float specks = snow(vec2(x, below), t, 46.0) * 0.5;
+#ifndef LOW_QUALITY
+  specks += snow(vec2(x + 31.0, below * 0.6), t * 0.8, 30.0) * 0.3;
+#endif
   color += uLightColor * specks * (0.35 + 0.65 * (1.0 - rel)) * smoothstep(0.0, 30.0, d) * 0.5;
 
   // 7. Bubbles, in three layers:
@@ -276,15 +298,18 @@ void main() {
   //    - far: tiny, soft and faint, moving at 70% of the scroll
   //      (parallax), like the far specks;
   //    - streams: chains of small bubbles rising from single spots.
+  //    (LOW_QUALITY leaves out the far layer.)
   //    More of them just after going under (uBurst). They fade out as
   //    they reach the surface.
   vec2 bubble =
     bubbleLayer(vec2(x, below), t, vec2(64.0), 1.0, 0.07 + 0.35 * uBurst,
       65.0, 2.0, 5.5, 0.4, 1.0) +
-    bubbleLayer(vec2(x + 17.0, below * 0.7), t, vec2(30.0), 1.0, 0.05 + 0.3 * uBurst,
-      40.0, 0.7, 1.6, 0.6, 0.15) +
     bubbleLayer(vec2(x + 41.0, below), t, vec2(36.0, 16.0), 0.07 + 0.3 * uBurst, 0.75,
       55.0, 0.9, 1.6, 0.1, 0.8);
+#ifndef LOW_QUALITY
+  bubble += bubbleLayer(vec2(x + 17.0, below * 0.7), t, vec2(30.0), 1.0, 0.05 + 0.3 * uBurst,
+    40.0, 0.7, 1.6, 0.6, 0.15);
+#endif
   bubble *= smoothstep(4.0, 24.0, d);
   color *= 1.0 - bubble.y;
   color += uLightColor * bubble.x;
