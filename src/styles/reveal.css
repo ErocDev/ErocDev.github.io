@@ -12,7 +12,7 @@
    How far each element travels can be tuned per element by setting
    these (the defaults are the var() fallbacks below):
      --reveal-distance  how far below its place it starts (4rem)
-     --reveal-blur      how blurred it starts (12px)
+     --reveal-blur      how blurred it starts (12px; none on touch screens)
      --reveal-scale     how small it starts, 1 = full size (0.9)
      --reveal-tilt      how rotated it starts (0deg)
      --reveal-from      the progress at which it starts appearing (0.38)
@@ -51,6 +51,16 @@
   /* Grows from its left edge, where the text starts, rather than its
      middle, so it feels anchored to the column. */
   transform-origin: left center;
+}
+
+/* Touch screens: no blur. A blur that changes as you scroll makes the
+   browser redraw and blur the whole element on every frame, and the
+   projects panel is large glass over the moving water. Too much for a
+   phone's graphics chip; the fade, rise and growth stay. */
+@media (pointer: coarse) {
+  .reveal {
+    filter: none;
+  }
 }
 
 /* Reduced motion: a plain fade, without the movement, growth or blur. */

@@ -145,7 +145,10 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     width = canvas.clientWidth
     height = canvas.clientHeight
     if (width === 0 || height === 0) return
-    ratio = window.devicePixelRatio || 1
+    // Capped at 2: phones are often 3, which would mean a canvas of over
+    // 2.5 million pixels cleared and redrawn every frame. Petals are small
+    // and soft, so 2 looks the same at less than half the pixels.
+    ratio = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     // Resizing clears the canvas; redraw if it's showing.
