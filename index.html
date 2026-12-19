@@ -377,7 +377,15 @@
                 aria-label="Projects"
                 data-glass-light
               >
-                <button class="showcase__tab" type="button" role="tab" id="tab-food-bank" aria-controls="panel-food-bank" aria-labelledby="tab-food-bank-title" aria-selected="true">
+                <button class="showcase__tab" type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" aria-labelledby="tab-portfolio-title" aria-selected="true">
+                  <span class="showcase__tab-title" data-filter-text id="tab-portfolio-title">Previous Portfolio</span>
+                  <span class="showcase__tab-meta" data-filter-text>Personal project · 2026</span>
+                  <span class="showcase__tab-summary">Persona 4 Golden inspired, with keyboard navigation and a custom audio system.</span>
+                  <span class="showcase__tab-skills" data-filter-text>
+                    <span class="glass-chip">Vite</span> <span class="glass-chip">GSAP</span> <span class="glass-chip">JavaScript</span> <span class="glass-chip">Tailwind</span>
+                  </span>
+                </button>
+                <button class="showcase__tab" type="button" role="tab" id="tab-food-bank" aria-controls="panel-food-bank" aria-labelledby="tab-food-bank-title" aria-selected="false">
                   <span class="showcase__tab-title" data-filter-text id="tab-food-bank-title">Food Bank Kiosk System</span>
                   <span class="showcase__tab-meta" data-filter-text>Group project · 2025</span>
                   <span class="showcase__tab-summary">Resident registration, stock management, QR-code check-in and role-based access.</span>
@@ -409,12 +417,12 @@
                     <span class="glass-chip">React</span> <span class="glass-chip">TypeScript</span> <span class="glass-chip">Node</span> <span class="glass-chip">Express</span> <span class="glass-chip">PostgreSQL</span>
                   </span>
                 </button>
-                <button class="showcase__tab" type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" aria-labelledby="tab-portfolio-title" aria-selected="false">
-                  <span class="showcase__tab-title" data-filter-text id="tab-portfolio-title">Previous Portfolio</span>
-                  <span class="showcase__tab-meta" data-filter-text>Personal project · 2026</span>
-                  <span class="showcase__tab-summary">Persona 4 Golden inspired, with keyboard navigation and a custom audio system.</span>
+                <button class="showcase__tab" type="button" role="tab" id="tab-asl-game" aria-controls="panel-asl-game" aria-labelledby="tab-asl-game-title" aria-selected="false">
+                  <span class="showcase__tab-title" data-filter-text id="tab-asl-game-title">AI ASL Hinger Game</span>
+                  <span class="showcase__tab-meta" data-filter-text>Group project · 2026</span>
+                  <span class="showcase__tab-summary">Flip lettered tiles with American Sign Language, read live from a webcam by an SVM.</span>
                   <span class="showcase__tab-skills" data-filter-text>
-                    <span class="glass-chip">Vite</span> <span class="glass-chip">GSAP</span> <span class="glass-chip">JavaScript</span> <span class="glass-chip">Tailwind</span>
+                    <span class="glass-chip">Python</span> <span class="glass-chip">MediaPipe</span> <span class="glass-chip">scikit-learn</span> <span class="glass-chip">OpenCV</span> <span class="glass-chip">NumPy</span> <span class="glass-chip">Pandas</span>
                   </span>
                 </button>
               </div>
@@ -423,6 +431,32 @@
             <!-- tabindex="0": the panel starts with an image, which can't take
                  focus, so this lets keyboard users Tab from the picker
                  straight into the panel. -->
+            <article class="showcase__panel glass reveal" role="tabpanel" id="panel-portfolio" aria-labelledby="tab-portfolio-title" tabindex="0" data-glass-light>
+              <div class="showcase__carousel carousel" data-carousel data-lightbox aria-label="Previous Portfolio screenshot">
+              <ul class="carousel__track" role="list" data-carousel-track>
+                <li class="carousel__slide"><img class="carousel__image" src="/images/projects/portfolio-1.png" alt="Previous Portfolio: the home screen, a menu of About, Projects, Skills and Contact beside the name Eric T., in navy and yellow" width="1918" height="950" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
+              <div class="showcase__body">
+                <p class="showcase__meta">Personal project · 2026</p>
+                <h3 class="showcase__title">Previous Portfolio</h3>
+                <p class="showcase__text">
+                  A Persona 4 Golden inspired portfolio with full keyboard
+                  navigation, animated transitions and a custom audio system.
+                </p>
+                <ul class="showcase__tags" role="list" aria-label="Built with">
+                  <li class="glass-chip">Vite</li>
+                  <li class="glass-chip">GSAP</li>
+                  <li class="glass-chip">JavaScript</li>
+                  <li class="glass-chip">Tailwind</li>
+                </ul>
+                <div class="showcase__links">
+                  <a class="showcase__link glass-chip" href="/old-portfolio/">View live demo</a>
+                  <a class="showcase__link glass-chip" href="https://github.com/ErocDev/old-portfolio">View on GitHub</a>
+                </div>
+              </div>
+            </article>
+
             <article class="showcase__panel glass reveal" role="tabpanel" id="panel-food-bank" aria-labelledby="tab-food-bank-title" tabindex="0" data-glass-light>
               <div class="showcase__carousel carousel" data-carousel data-lightbox aria-label="Food Bank Kiosk System screenshots">
               <ul class="carousel__track" role="list" data-carousel-track>
@@ -528,29 +562,29 @@
               </div>
             </article>
 
-            <article class="showcase__panel glass reveal" role="tabpanel" id="panel-portfolio" aria-labelledby="tab-portfolio-title" tabindex="0" data-glass-light>
-              <div class="showcase__carousel carousel" data-carousel data-lightbox aria-label="Previous Portfolio screenshot">
+            <article class="showcase__panel glass reveal" role="tabpanel" id="panel-asl-game" aria-labelledby="tab-asl-game-title" tabindex="0" data-glass-light>
+              <div class="showcase__carousel carousel" data-carousel data-lightbox aria-label="AI ASL Hinger Game screenshots">
               <ul class="carousel__track" role="list" data-carousel-track>
-                <li class="carousel__slide"><img class="carousel__image" src="/images/projects/portfolio-1.png" alt="Previous Portfolio: the home screen, a menu of About, Projects, Skills and Contact beside the name Eric T., in navy and yellow" width="1918" height="950" loading="lazy" decoding="async"></li>
+                <li class="carousel__slide"><video class="carousel__video" src="/videos/placeholder.webm" aria-label="AI ASL Hinger Game: demo video (placeholder)" muted loop playsinline controls preload="metadata" data-autoplay></video></li>
+                <li class="carousel__slide"><img class="carousel__image" src="/images/projects/placeholder.svg" alt="AI ASL Hinger Game: screenshot 1 (placeholder)" width="1600" height="900" loading="lazy" decoding="async"></li>
               </ul>
             </div>
               <div class="showcase__body">
-                <p class="showcase__meta">Personal project · 2026</p>
-                <h3 class="showcase__title">Previous Portfolio</h3>
+                <p class="showcase__meta">University group project · 2026</p>
+                <h3 class="showcase__title">AI ASL Hinger Game</h3>
                 <p class="showcase__text">
-                  A Persona 4 Golden inspired portfolio with full keyboard
-                  navigation, animated transitions and a custom audio system.
+                  A game where players flip lettered tiles using American Sign
+                  Language. An SVM, picked over kNN and a decision tree at 92.5%
+                  test accuracy, reads the letters live from a webcam.
                 </p>
                 <ul class="showcase__tags" role="list" aria-label="Built with">
-                  <li class="glass-chip">Vite</li>
-                  <li class="glass-chip">GSAP</li>
-                  <li class="glass-chip">JavaScript</li>
-                  <li class="glass-chip">Tailwind</li>
+                  <li class="glass-chip">Python</li>
+                  <li class="glass-chip">MediaPipe</li>
+                  <li class="glass-chip">scikit-learn</li>
+                  <li class="glass-chip">OpenCV</li>
+                  <li class="glass-chip">NumPy</li>
+                  <li class="glass-chip">Pandas</li>
                 </ul>
-                <div class="showcase__links">
-                  <a class="showcase__link glass-chip" href="/old-portfolio/">View live demo</a>
-                  <a class="showcase__link glass-chip" href="https://github.com/ErocDev/old-portfolio">View on GitHub</a>
-                </div>
               </div>
             </article>
           </div>
