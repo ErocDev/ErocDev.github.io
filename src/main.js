@@ -57,7 +57,12 @@ for (const element of document.querySelectorAll('[data-hover-shake]')) {
   element.addEventListener(LAND_EVENT, () => shake.enable())
 }
 
+// data-draggable="mouse": only where the main pointer is a mouse, not on
+// touch screens, where dragging would get in the way of scrolling (the
+// element takes over every touch that starts on it).
+const touchScreen = matchMedia('(pointer: coarse)').matches
 for (const element of document.querySelectorAll('[data-draggable]')) {
+  if (element.dataset.draggable === 'mouse' && touchScreen) continue
   makeDraggable(element)
 }
 
@@ -167,8 +172,9 @@ for (const section of document.querySelectorAll('[data-scroll-reveal]')) {
 }
 
 // The ocean: its surface is the top edge of the named section
-// (data-ocean="<section id>"), read fresh every frame so the water moves
-// exactly with the page. It only animates once that edge is on screen.
+// (data-ocean="<section id>"); the canvas sits inside that section, so
+// the browser moves the water with the page. It only animates once that
+// edge is on screen.
 for (const canvas of document.querySelectorAll('canvas[data-ocean]')) {
   const section = document.getElementById(canvas.dataset.ocean)
   if (!section) continue

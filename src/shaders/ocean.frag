@@ -5,12 +5,15 @@
 // its colour. Nothing here is a shape: the water is worked out pixel by
 // pixel from noise and maths, which is what makes it look natural.
 //
-// Coordinates are in CSS pixels with y going down, like the page, so
-// the numbers match the JavaScript side (see features/ocean.js).
+// Coordinates are in CSS pixels from the canvas's top left, with y going
+// down, like the page, so the numbers match the JavaScript side (see
+// features/ocean.js). The canvas moves with the page until you're under,
+// so these aren't screen positions.
 //
 // Layers, in order: water colour by depth → shimmer → god rays →
 // caustics → bright underside of the surface → drifting particles →
-// bubbles → darker edges at depth → the surface line itself.
+// bubbles → darker edges at depth → the deepest colour at the bottom →
+// the surface line itself.
 //
 // LOW_QUALITY (defined by features/ocean.js on touch screens): noise
 // with 3 layers instead of 4, one caustic web (broken up by noise)
@@ -32,8 +35,8 @@ precision mediump float;
 uniform vec2 uResolution; // canvas size, CSS px
 uniform float uScale;     // drawing-buffer pixels per CSS pixel
 uniform float uTime;      // seconds; the same clock the petals use
-uniform float uSurface;   // the surface's resting height on screen, CSS px
-uniform float uFloor;     // where the water is darkest (the section's bottom)
+uniform float uSurface;   // the surface's resting height in the canvas, CSS px
+uniform float uFloor;     // where the water is darkest (the section's bottom), likewise
 uniform float uBurst;     // 1 → 0 just after going under: extra bubbles
 uniform vec3 uSurfaceColor;
 uniform vec3 uDeepColor;
@@ -317,6 +320,11 @@ void main() {
   // 8. Darker towards the edges of the screen as it gets deep.
   vec2 uv = vec2(x, y) / uResolution;
   color *= 1.0 - 0.35 * rel * smoothstep(0.2, 0.9, length(uv - 0.5) * 1.4);
+
+  // Exactly the deepest colour at the section's bottom, where the canvas
+  // ends and the footer carries that colour on (styles/footer.css). Over
+  // the last stretch, so there's no seam between them.
+  color = mix(color, uAbyssColor, smoothstep(uFloor - uResolution.y * 0.4, uFloor, y));
 
   // 9. The surface line: a soft, bright edge with a smooth (anti-
   //    aliased) boundary instead of a hard pixel step.

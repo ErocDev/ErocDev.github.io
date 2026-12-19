@@ -15,9 +15,13 @@
 // Petals live in the page, not on the screen: each one's height is
 // measured from the top of the page, so scrolling moves them like the
 // text, and one you scroll past is still there when you scroll back.
-// The canvas itself stays fixed to the screen (one screen of pixels is
-// far cheaper than a page-tall canvas); each frame draws only the petals
-// that are in view. New petals appear just above the top of the screen.
+// The canvas is one screen tall (far cheaper than a page-tall one), and
+// CSS moves it: stuck to the screen while the water is below it, then
+// moving with the page once the water's in view, so floating petals
+// stay on the waterline while scrolling (.petals in
+// styles/backdrop.css). So petals are drawn relative to where the canvas
+// is. Each frame draws only the petals that are in view. New petals
+// appear just above the top of the screen.
 // A petal goes away only when its time is up (it fades out), never for
 // being out of view, and there's a cap on how many exist at once.
 //
@@ -152,11 +156,22 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     // Resizing clears the canvas; redraw if it's showing.
-    if (amount > 0) draw(lastTime / 1000, window.scrollY, readWaterline())
+    if (amount > 0) draw(lastTime / 1000, where())
   }
 
   function readWaterline() {
     return getWaterline ? getWaterline() : null
+  }
+
+  // Where things are this frame: the page's scroll position, the
+  // canvas's top on screen, and the water's resting line on screen (or
+  // null).
+  function where() {
+    return {
+      scroll: window.scrollY,
+      top: canvas.getBoundingClientRect().top,
+      waterline: readWaterline(),
+    }
   }
 
   /* ---------- Animation ---------- */
@@ -214,13 +229,13 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     context.closePath()
   }
 
-  // `scroll`: the page's scroll position; `waterline`: the surface's
-  // height on screen (not the page), or null.
-  function drawPetal(petal, time, scroll, waterline) {
+  // `view`: from where(). Heights are worked out in the canvas, from its
+  // top.
+  function drawPetal(petal, time, view) {
     if (petal.floating) {
-      if (waterline === null) return
+      if (view.waterline === null) return
       // Rides the wave, sitting slightly up out of the water.
-      const y = waterline + waveOffset(petal.x, time) - petal.size * 0.2
+      const y = view.waterline - view.top + waveOffset(petal.x, time) - petal.size * 0.2
       if (y < -petal.size * 2 || y > height + petal.size * 2) return // out of view
       context.setTransform(ratio, 0, 0, ratio, 0, 0)
       context.translate(petal.x, y)
@@ -236,7 +251,7 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
       return
     }
 
-    const y = petal.y - scroll // page height → screen height
+    const y = petal.y - view.scroll - view.top // page height → canvas height
     if (y < -petal.size * 2 || y > height + petal.size * 2) return // out of view
     // Flutter: -1 → 1 as it turns over. Its size is how wide the petal
     // looks; its sign says which side faces us.
@@ -253,11 +268,11 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     context.fill()
   }
 
-  function draw(time, scroll, waterline) {
+  function draw(time, view) {
     context.setTransform(1, 0, 0, 1, 0, 0)
     context.clearRect(0, 0, canvas.width, canvas.height)
     // In depth order (see addPetal), so near petals cover far ones.
-    for (const petal of petals) drawPetal(petal, time, scroll, waterline)
+    for (const petal of petals) drawPetal(petal, time, view)
     context.globalAlpha = 1
   }
 
@@ -266,9 +281,9 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     const dt = Math.min((now - lastTime) / 1000, settings.maxFrameTime)
     lastTime = now
     const time = now / 1000 // the waves' clock, shared with the ocean
-    const scroll = window.scrollY
-    const waterline = readWaterline()
-    const water = waterline === null ? null : waterline + scroll
+    const view = where()
+    const { scroll } = view
+    const water = view.waterline === null ? null : view.waterline + scroll
 
     // New petals, just above the top of the screen, as often as it takes
     // to keep the screen about as full as `density`: the number falling
@@ -287,7 +302,7 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     }
     petals.length = kept
 
-    draw(time, scroll, waterline)
+    draw(time, view)
     // Keep going only while visible.
     frame = amount > 0 ? requestAnimationFrame(step) : null
   }
@@ -310,7 +325,7 @@ export function addPetals(canvas, { getWaterline = null, ...options } = {}) {
     },
     refreshColors() {
       colors = readColors()
-      if (amount > 0) draw(lastTime / 1000, window.scrollY, readWaterline())
+      if (amount > 0) draw(lastTime / 1000, where())
     },
     destroy() {
       cancelAnimationFrame(frame)

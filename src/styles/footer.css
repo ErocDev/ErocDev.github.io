@@ -1,8 +1,11 @@
 /* Footer: copyright and credits, at the very bottom of the page. It sits
-   below the projects section, over the deepest part of the ocean, so the
+   below the projects section, under the deepest part of the ocean, so the
    text is light in both themes (like the projects text). */
 
 .site-footer {
+  /* The ocean's canvas ends with the projects section; this carries its
+     deepest colour on to the bottom of the page (styles/backdrop.css). */
+  background-color: var(--ocean-abyss);
   display: grid;
   gap: 0.5rem;
   justify-items: center;

@@ -12,8 +12,9 @@
      Using that (not 100%) means it doesn't resize, and redraw every dot,
      each time the address bar slides in or out while scrolling. */
   height: 100lvh;
-  /* Behind all the page's content, but above the page background. */
-  z-index: -1;
+  /* Behind all the page's content, but above the page background. The
+     lowest layer: the ocean (-2) and petals (-1) go over it. */
+  z-index: -3;
   /* What shows through the canvas's see-through middle: a dark shade in
      both themes, so the hero text always has something dark behind it.
      Doesn't change with the theme, so switching never flashes. */
@@ -83,48 +84,108 @@
   opacity: 0;
 }
 
-/* The ocean, over the dots (drawn by features/ocean.js with the shader
-   in src/shaders/ocean.frag). Empty until the projects section's top
-   reaches the screen. */
-.backdrop__ocean {
-  /* Night sea: moonlit teal at the top, darkening to near-black. */
+/* ---------- Ocean and petals ---------- */
+
+/* Unlike the dots, these two are in the page, not in the fixed
+   .backdrop. On phones the browser scrolls the page separately from
+   JavaScript, so anything JavaScript moves to follow the page (as a
+   fixed canvas's water would) trails a frame or more behind. Instead,
+   each canvas is sticky inside a positioned "track": the browser keeps
+   it on screen while that's needed and moves it with the page the rest
+   of the time, and the scripts draw relative to the canvas itself.
+   Layers: dots (-3), ocean (-2), petals (-1), then the content. */
+
+:root {
+  /* Room above the water's resting line for the waves, the ripples and
+     the glow along the surface. */
+  --ocean-headroom: 1rem;
+
+  /* Night sea: moonlit teal at the top, darkening to near-black. On
+     :root, as the footer uses the deepest one too. */
   --ocean-surface: #1f6b80;
   --ocean-deep: #0a2f47;
   --ocean-abyss: #020810;
   --ocean-light: #d2f6ff; /* light rays, caustics, bubbles, the surface's edge */
-
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }
 
 /* Daytime sea: brighter turquoise at the top, still dark at depth, so
    the light project text stays readable down there. */
-:root[data-theme="light"] .backdrop__ocean {
+:root[data-theme="light"] {
   --ocean-surface: #2aa3b8;
   --ocean-deep: #0d4a74;
   --ocean-abyss: #031426;
   --ocean-light: #f2fdff;
 }
 
-/* Cherry-blossom petals over the dots, still behind the page content.
-   Faded in by features/petals.js (inline opacity), starting hidden. */
-.backdrop__petals {
-  --petal-color: #ffc8dc; /* front of a petal */
-  --petal-back: #f29bbb; /* back, shown as it tumbles over */
-
+/* The ocean (drawn by features/ocean.js with the shader in
+   src/shaders/ocean.frag). Its track covers the projects section, from
+   just above its top edge (the surface) to its bottom. */
+.ocean {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
+  top: calc(-1 * var(--ocean-headroom));
+  right: 0;
+  /* A little past the section, under the footer's background: the canvas
+     is drawn small and scaled up, which leaves its last row of pixels
+     part see-through, a pale line on the light theme's page. */
+  bottom: -2px;
+  left: 0;
+  z-index: -2;
   pointer-events: none;
 }
 
+/* One screen tall. While the surface is coming up the screen, it sits
+   at the top of its track, so the browser moves it, surface and all,
+   with the page. Once the surface reaches the top of the screen, it
+   sticks there: you're under. At the end of the section it scrolls off
+   with it, onto the footer's matching deep colour. */
+.ocean__canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100lvh;
+}
+
+/* Cherry-blossom petals. Their track covers everything above the
+   water, down to just under the surface. */
+.above-water {
+  position: relative;
+}
+
+.petals {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: calc(-1 * var(--ocean-headroom));
+  left: 0;
+  z-index: -1;
+  /* The canvas's own place is the bottom of the track: at the water. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+/* One screen tall, sticky to the bottom of the screen: while the water
+   is below the screen, it sticks there and fills the screen. Once the
+   surface comes into view, it's in its own place, resting on the water,
+   and the browser moves it with the page.
+   Faded in by features/petals.js (inline opacity), starting hidden. */
+.petals__canvas {
+  --petal-color: #ffc8dc; /* front of a petal */
+  --petal-back: #f29bbb; /* back, shown as it tumbles over */
+
+  position: sticky;
+  bottom: 0;
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+}
+
 /* Light theme: deeper pinks, or pale petals vanish on the pale page. */
-:root[data-theme="light"] .backdrop__petals {
+:root[data-theme="light"] .petals__canvas {
   --petal-color: #f19bbb;
   --petal-back: #d46f96;
 }

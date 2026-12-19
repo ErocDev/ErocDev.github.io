@@ -1,8 +1,10 @@
 /* Projects: the section under the sea. It has no background of its own:
-   the water behind it is the ocean canvas (styles/backdrop.css), whose
-   surface follows this section's top edge. */
+   the water behind it is the ocean canvas inside it (styles/backdrop.css),
+   whose surface is this section's top edge. */
 
 .projects {
+  /* For the ocean's track inside it (.ocean in styles/backdrop.css). */
+  position: relative;
   /* Light text in both themes: it sits on deep water either way. */
   color: var(--color-text);
   /* Room to sink before the first content: the surface passes, the

@@ -1,7 +1,14 @@
-// Ocean: realistic water on a fixed, full-screen <canvas>, whose surface
-// follows an element on the page (main.js uses the projects section's
-// top edge). Scroll the element up and the water rises up the screen,
-// until you're underneath it.
+// Ocean: realistic water on a screen-sized <canvas>, whose surface is an
+// element's top edge (main.js uses the projects section's). Scroll the
+// element up and the water rises up the screen, until you're underneath
+// it.
+//
+// CSS moves the canvas, not this script: it sits just above the
+// element's top and moves with the page, then sticks to the top of the
+// screen once you're under (.ocean in styles/backdrop.css). That keeps
+// the surface exactly on the page while scrolling, which a script can't
+// on phones (it runs a frame behind their scrolling). So everything is
+// drawn relative to where the canvas is.
 //
 // The water itself is drawn by a WebGL shader (src/shaders/ocean.frag):
 // a small program on the graphics card that works out every pixel's
@@ -10,7 +17,7 @@
 // colours, and so on.
 //
 // - getSurface() → the element's DOMRect (top = the surface's screen
-//   position), asked fresh every frame, so the water never lags.
+//   position), asked every frame.
 // - setActive(true/false): animate or stop. main.js turns it on once
 //   the surface reaches the screen; off, it costs nothing.
 // - Colours from CSS: --ocean-surface, --ocean-deep, --ocean-abyss and
@@ -187,10 +194,16 @@ export function addOcean(canvas, { getSurface, ...options }) {
   function draw(now) {
     const rect = getSurface()
     // The water is below the screen: nothing to draw.
-    if (rect.top - WAVE_HEIGHT > height) {
+    if (rect.top - WAVE_HEIGHT > window.innerHeight) {
       clear()
       return
     }
+    // Where the canvas is on screen. The shader works in the canvas's
+    // own pixels, so the surface and floor are measured from its top.
+    // While the canvas moves with the page, the surface is always at the
+    // same place in it, so the water is drawn in the same place and the
+    // browser's scrolling moves it.
+    const canvasTop = canvas.getBoundingClientRect().top
 
     const time = stillWater ? 0 : now / 1000 // the waves' clock, shared with the petals
 
@@ -203,8 +216,8 @@ export function addOcean(canvas, { getSurface, ...options }) {
     gl.uniform2f(uniforms.uResolution, width, height)
     gl.uniform1f(uniforms.uScale, canvas.width / width)
     gl.uniform1f(uniforms.uTime, time)
-    gl.uniform1f(uniforms.uSurface, rect.top)
-    gl.uniform1f(uniforms.uFloor, rect.bottom)
+    gl.uniform1f(uniforms.uSurface, rect.top - canvasTop)
+    gl.uniform1f(uniforms.uFloor, rect.bottom - canvasTop)
     gl.uniform1f(uniforms.uBurst, burst)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }

@@ -34,13 +34,6 @@
            section scrolls into view (features/dot-cover.js). Its own
            canvas, so the dots never redraw while scrolling. -->
       <canvas class="backdrop__cover" data-dot-cover="info"></canvas>
-      <!-- The ocean: its surface is the top of the named section, so it
-           rises as that scrolls up (features/ocean.js). -->
-      <canvas class="backdrop__ocean" data-ocean="projects"></canvas>
-      <!-- Falling cherry-blossom petals, fading in as data-petals
-           scrolls into view, and floating on data-petals-water's ocean
-           (features/petals.js). After the ocean, so they sit on top of it. -->
-      <canvas class="backdrop__petals" data-petals="info" data-petals-water="projects"></canvas>
     </div>
 
     <!-- Section nav: a glass pill fixed to the left, one link per
@@ -84,196 +77,216 @@
     </nav>
 
     <main>
-      <section class="hero" id="home">
-        <h1 class="hero__title" data-draggable data-hover-shake>hi. i'm eric</h1>
-        <p class="hero__subtitle">Welcome to my portfolio &lt;3</p>
-
-        <div class="hero__controls">
-          <!-- data-backdrop-switch names the canvas it controls. -->
-          <button
-            class="hero__control hero__shuffle glass"
-            type="button"
-            data-glass-light
-            data-backdrop-switch="hero-backdrop"
-            aria-controls="hero-backdrop"
-            aria-label="Show a different backdrop"
-            title="Show a different backdrop"
-          >
-            <!-- "shuffle" icon from Lucide (lucide.dev, ISC licence) -->
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" />
-              <path d="m18 2 4 4-4 4" />
-              <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" />
-              <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" />
-              <path d="m18 14 4 4-4 4" />
-            </svg>
-          </button>
-
-          <!-- Label is set by features/theme-toggle.js ("Switch to … mode"). -->
-          <button class="hero__control hero__theme-toggle glass" type="button" data-glass-light data-theme-toggle>
-            <!-- "moon" and "sun" icons from Lucide (lucide.dev, ISC licence) -->
-            <svg
-              class="icon-moon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-            </svg>
-            <svg
-              class="icon-sun"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2" />
-              <path d="M12 20v2" />
-              <path d="m4.93 4.93 1.41 1.41" />
-              <path d="m17.66 17.66 1.41 1.41" />
-              <path d="M2 12h2" />
-              <path d="M20 12h2" />
-              <path d="m6.34 17.66-1.41 1.41" />
-              <path d="m19.07 4.93-1.41 1.41" />
-            </svg>
-          </button>
+      <!-- Everything above the water, with the petals falling over it.
+           The petals' canvas is in the page, not in the fixed backdrop:
+           once the water is on screen, the browser moves it with the
+           page while scrolling, so the floating petals stay on the
+           waterline instead of trailing a frame behind
+           (.above-water in styles/backdrop.css; features/petals.js). -->
+      <div class="above-water">
+        <div class="petals" aria-hidden="true">
+          <canvas class="petals__canvas" data-petals="info" data-petals-water="projects"></canvas>
         </div>
 
-        <!-- Next-section arrow: a plain link to the next section's id, so
-             it works without JavaScript (styles/next-section.css). -->
-        <a class="next-section" href="#info" aria-label="Next section: about me">
-          <!-- "chevron-down" icon from Lucide (lucide.dev, ISC licence) -->
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </a>
-      </section>
+        <section class="hero" id="home">
+          <h1 class="hero__title" data-draggable data-hover-shake>hi. i'm eric</h1>
+          <p class="hero__subtitle">Welcome to my portfolio &lt;3</p>
 
-      <!-- data-scroll-reveal: .reveal children fade in as this scrolls
-           into view, in --reveal-index order (styles/reveal.css). -->
-      <section class="info" id="info" aria-labelledby="info-title" data-scroll-reveal>
-        <h2 class="info__title reveal" id="info-title" style="--reveal-index: 0">about me</h2>
-        <p class="info__text reveal" style="--reveal-index: 1">
-          I'm in my final year of Computing Science at the University of East
-          Anglia, graduating in 2027. I mostly build software, and I'm really
-          into machine learning.
-        </p>
-        <p class="info__text reveal" style="--reveal-index: 2">
-          Outside of coding I'm usually playing badminton, gaming, or messing
-          around on my guitar.
-        </p>
+          <div class="hero__controls">
+            <!-- data-backdrop-switch names the canvas it controls. -->
+            <button
+              class="hero__control hero__shuffle glass"
+              type="button"
+              data-glass-light
+              data-backdrop-switch="hero-backdrop"
+              aria-controls="hero-backdrop"
+              aria-label="Show a different backdrop"
+              title="Show a different backdrop"
+            >
+              <!-- "shuffle" icon from Lucide (lucide.dev, ISC licence) -->
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" />
+                <path d="m18 2 4 4-4 4" />
+                <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" />
+                <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" />
+                <path d="m18 14 4 4-4 4" />
+              </svg>
+            </button>
 
-        <!-- Photos of me: beside the text on wide screens, a row under it
-             on phones. The full list is src/content/photos.js; these
-             three are the first three from it, what the page starts on
-             (and all there is without JavaScript).
-             The first frame is the big one.
-             data-photo-shuffle: each frame swaps to another photo from
-             the list now and then (features/photo-shuffle.js).
-             data-lightbox: clicking one shows it large. data-draggable:
-             dragging one moves it, and it springs back when let go, like
-             the title. Each frame is a little different: info__photo--1
-             to --3 in styles/info.css. -->
-        <ul class="info__photos reveal" role="list" aria-label="My photos" style="--reveal-index: 2" data-lightbox data-photo-shuffle>
-          <li class="info__photo info__photo--1 glass-chip" data-draggable>
-            <img src="/images/about/waterfall.jpg" alt="Me looking up at a tall waterfall, surrounded by jungle" width="1200" height="1600" loading="lazy" decoding="async">
-          </li>
-          <li class="info__photo info__photo--2 glass-chip" data-draggable>
-            <img src="/images/about/hong-kong-harbour.jpg" alt="Hong Kong's skyline lit up at night, reflected in the harbour" width="1600" height="1200" loading="lazy" decoding="async">
-          </li>
-          <li class="info__photo info__photo--3 glass-chip" data-draggable>
-            <img src="/images/about/cathedral.jpg" alt="Sunlight on the stained-glass windows of a Gothic stone cathedral" width="1600" height="1200" loading="lazy" decoding="async">
-          </li>
-        </ul>
-
-        <!-- Skills: one block, so it arrives as a single step after the
-             text. Each group is a heading and a list, so screen readers
-             can jump between groups and hear how many items each has. -->
-        <div class="info__skills reveal" style="--reveal-index: 3">
-          <div>
-            <h3 class="info__skill-title">Languages</h3>
-            <ul class="info__skill-list" role="list">
-              <li class="glass-chip">JavaScript</li>
-              <li class="glass-chip">TypeScript</li>
-              <li class="glass-chip">Python</li>
-              <li class="glass-chip">Java</li>
-              <li class="glass-chip">SQL</li>
-              <li class="glass-chip">HTML</li>
-              <li class="glass-chip">C</li>
-            </ul>
+            <!-- Label is set by features/theme-toggle.js ("Switch to … mode"). -->
+            <button class="hero__control hero__theme-toggle glass" type="button" data-glass-light data-theme-toggle>
+              <!-- "moon" and "sun" icons from Lucide (lucide.dev, ISC licence) -->
+              <svg
+                class="icon-moon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <svg
+                class="icon-sun"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+            </button>
           </div>
-          <div>
-            <h3 class="info__skill-title">Frameworks &amp; libraries</h3>
-            <ul class="info__skill-list" role="list">
-              <li class="glass-chip">React</li>
-              <li class="glass-chip">Node.js</li>
-              <li class="glass-chip">Express</li>
-              <li class="glass-chip">Spring Boot</li>
-              <li class="glass-chip">Flask</li>
-              <li class="glass-chip">GSAP</li>
-              <li class="glass-chip">Tailwind CSS</li>
-              <li class="glass-chip">Vite</li>
-            </ul>
-          </div>
-          <div>
-            <h3 class="info__skill-title">Tools &amp; platforms</h3>
-            <ul class="info__skill-list" role="list">
-              <li class="glass-chip">Git</li>
-              <li class="glass-chip">GitHub Actions</li>
-              <li class="glass-chip">PostgreSQL</li>
-              <li class="glass-chip">Linux</li>
-              <li class="glass-chip">Windows</li>
-              <li class="glass-chip">VS Code</li>
-              <li class="glass-chip">Jira</li>
-              <li class="glass-chip">Figma</li>
-            </ul>
-          </div>
-          <div>
-            <h3 class="info__skill-title">Soft skills</h3>
-            <ul class="info__skill-list" role="list">
-              <li class="glass-chip">Teamwork</li>
-              <li class="glass-chip">Communication</li>
-              <li class="glass-chip">Problem solving</li>
-              <li class="glass-chip">Time management</li>
-              <li class="glass-chip">Adaptability</li>
-              <li class="glass-chip">Fast learner</li>
-            </ul>
-          </div>
-        </div>
 
-        <!-- Arrives with the skills (same --reveal-index), so the section's
-             reveal timing stays the same. -->
-        <a class="info__link glass-chip reveal" href="https://github.com/ErocDev" style="--reveal-index: 3">View my GitHub</a>
+          <!-- Next-section arrow: a plain link to the next section's id, so
+               it works without JavaScript (styles/next-section.css). -->
+          <a class="next-section" href="#info" aria-label="Next section: about me">
+            <!-- "chevron-down" icon from Lucide (lucide.dev, ISC licence) -->
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </a>
+        </section>
 
-        <!-- Stops just above the projects heading, not at the section's
-             top (the water's surface): see .projects in
-             styles/projects.css. -->
-        <a class="next-section" href="#projects" aria-label="Next section: projects">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </a>
-      </section>
+        <!-- data-scroll-reveal: .reveal children fade in as this scrolls
+             into view, in --reveal-index order (styles/reveal.css). -->
+        <section class="info" id="info" aria-labelledby="info-title" data-scroll-reveal>
+          <h2 class="info__title reveal" id="info-title" style="--reveal-index: 0">about me</h2>
+          <p class="info__text reveal" style="--reveal-index: 1">
+            I'm in my final year of Computing Science at the University of East
+            Anglia, graduating in 2027. I mostly build software, and I'm really
+            into machine learning.
+          </p>
+          <p class="info__text reveal" style="--reveal-index: 2">
+            Outside of coding I'm usually playing badminton, gaming, or messing
+            around on my guitar.
+          </p>
 
-      <!-- Projects: the ocean. Its top edge is the water's surface (see
-           the ocean canvas above). -->
+          <!-- Photos of me: beside the text on wide screens, a row under it
+               on phones. The full list is src/content/photos.js; these
+               three are the first three from it, what the page starts on
+               (and all there is without JavaScript).
+               The first frame is the big one.
+               data-photo-shuffle: each frame swaps to another photo from
+               the list now and then (features/photo-shuffle.js).
+               data-lightbox: clicking one shows it large.
+               data-draggable="mouse": dragging one moves it, and it springs
+               back when let go, like the title; not on touch screens, where
+               a swipe over a photo should scroll the page. Each frame is a
+               little different: info__photo--1 to --3 in styles/info.css. -->
+          <ul class="info__photos reveal" role="list" aria-label="My photos" style="--reveal-index: 2" data-lightbox data-photo-shuffle>
+            <li class="info__photo info__photo--1 glass-chip" data-draggable="mouse">
+              <img src="/images/about/waterfall.jpg" alt="Me looking up at a tall waterfall, surrounded by jungle" width="1200" height="1600" loading="lazy" decoding="async">
+            </li>
+            <li class="info__photo info__photo--2 glass-chip" data-draggable="mouse">
+              <img src="/images/about/hong-kong-harbour.jpg" alt="Hong Kong's skyline lit up at night, reflected in the harbour" width="1600" height="1200" loading="lazy" decoding="async">
+            </li>
+            <li class="info__photo info__photo--3 glass-chip" data-draggable="mouse">
+              <img src="/images/about/cathedral.jpg" alt="Sunlight on the stained-glass windows of a Gothic stone cathedral" width="1600" height="1200" loading="lazy" decoding="async">
+            </li>
+          </ul>
+
+          <!-- Skills: one block, so it arrives as a single step after the
+               text. Each group is a heading and a list, so screen readers
+               can jump between groups and hear how many items each has. -->
+          <div class="info__skills reveal" style="--reveal-index: 3">
+            <div>
+              <h3 class="info__skill-title">Languages</h3>
+              <ul class="info__skill-list" role="list">
+                <li class="glass-chip">JavaScript</li>
+                <li class="glass-chip">TypeScript</li>
+                <li class="glass-chip">Python</li>
+                <li class="glass-chip">Java</li>
+                <li class="glass-chip">SQL</li>
+                <li class="glass-chip">HTML</li>
+                <li class="glass-chip">C</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="info__skill-title">Frameworks &amp; libraries</h3>
+              <ul class="info__skill-list" role="list">
+                <li class="glass-chip">React</li>
+                <li class="glass-chip">Node.js</li>
+                <li class="glass-chip">Express</li>
+                <li class="glass-chip">Spring Boot</li>
+                <li class="glass-chip">Flask</li>
+                <li class="glass-chip">GSAP</li>
+                <li class="glass-chip">Tailwind CSS</li>
+                <li class="glass-chip">Vite</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="info__skill-title">Tools &amp; platforms</h3>
+              <ul class="info__skill-list" role="list">
+                <li class="glass-chip">Git</li>
+                <li class="glass-chip">GitHub Actions</li>
+                <li class="glass-chip">PostgreSQL</li>
+                <li class="glass-chip">Linux</li>
+                <li class="glass-chip">Windows</li>
+                <li class="glass-chip">VS Code</li>
+                <li class="glass-chip">Jira</li>
+                <li class="glass-chip">Figma</li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="info__skill-title">Soft skills</h3>
+              <ul class="info__skill-list" role="list">
+                <li class="glass-chip">Teamwork</li>
+                <li class="glass-chip">Communication</li>
+                <li class="glass-chip">Problem solving</li>
+                <li class="glass-chip">Time management</li>
+                <li class="glass-chip">Adaptability</li>
+                <li class="glass-chip">Fast learner</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Arrives with the skills (same --reveal-index), so the section's
+               reveal timing stays the same. -->
+          <a class="info__link glass-chip reveal" href="https://github.com/ErocDev" style="--reveal-index: 3">View my GitHub</a>
+
+          <!-- Stops just above the projects heading, not at the section's
+               top (the water's surface): see .projects in
+               styles/projects.css. -->
+          <a class="next-section" href="#projects" aria-label="Next section: projects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </a>
+        </section>
+      </div>
+
+      <!-- Projects: the ocean. Its top edge is the water's surface. -->
       <section class="projects" id="projects" aria-labelledby="projects-title">
+        <!-- The ocean's canvas: in this section rather than the fixed
+             backdrop, so the browser moves its surface with the page
+             while scrolling, and sticky keeps it on screen once you're
+             under (.ocean in styles/backdrop.css; features/ocean.js). -->
+        <div class="ocean" aria-hidden="true">
+          <canvas class="ocean__canvas" data-ocean="projects"></canvas>
+        </div>
+
         <h2 class="projects__title reveal" id="projects-title" data-scroll-reveal>projects</h2>
 
         <!-- Project browser: one project's panel at a time. The "All
