@@ -104,6 +104,14 @@ body {
      sweep is the theme transition instead. */
 }
 
+/* Buttons, and links styled as buttons, can't have their labels
+   selected: a quick double-click or a drag across one would otherwise
+   highlight it instead of just pressing it. */
+:is(button, .glass-chip, .section-nav__link, .next-section) {
+  -webkit-user-select: none; /* Safari still needs the prefix */
+  user-select: none;
+}
+
 /* ---------- Shared keyframes ---------- */
 
 /* Fade up from slightly below while coming into focus. */

@@ -12,6 +12,10 @@
   /* So the corner controls are placed relative to the hero. The
      backdrop behind it lives in styles/backdrop.css. */
   position: relative;
+  /* The hero is for looking at and playing with (dragging the title,
+     pressing its buttons), so none of its text can be highlighted. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ---------- Title ---------- */
